@@ -3,7 +3,7 @@ import {readFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {SITE_DIR} from './page-map.mjs';
 
-export const ROOT_DIR = join(SITE_DIR, '..');
+export const ROOT_DIR = join(SITE_DIR, '..', '..');
 export const MARCA_DIR = join(ROOT_DIR, 'marca');
 
 /** tokens.json → mapa { '--color-grafite': '#0F1412', ... } */

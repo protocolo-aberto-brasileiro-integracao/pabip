@@ -10,7 +10,7 @@ import {createHash} from 'node:crypto';
 import {spawnSync} from 'node:child_process';
 import {existsSync, readFileSync, readdirSync, statSync} from 'node:fs';
 import {join, relative} from 'node:path';
-import {SITE_DIR, SNAPSHOT_FONTE, snapshotDir} from './lib/page-map.mjs';
+import {REPO_ROOT, SITE_DIR, SNAPSHOT_FONTE, snapshotDir} from './lib/page-map.mjs';
 import {reporter} from './lib/check-util.mjs';
 
 const r = reporter('check-snapshots');
@@ -42,7 +42,7 @@ for (const v of versions) {
   if (regen.status !== 0) { r.error(`${v}: regeneração falhou: ${regen.stderr}`); continue; }
   const {errors, files, derived} = JSON.parse(regen.stdout);
   for (const e of errors) r.error(`${v}: ${e}`);
-  const apiSame = existsSync(join(SITE_DIR, '..', origem.openapi)) && sha(join(SITE_DIR, '..', origem.openapi)) === origem.openapi_sha256;
+  const apiSame = existsSync(join(REPO_ROOT, origem.openapi)) && sha(join(REPO_ROOT, origem.openapi)) === origem.openapi_sha256;
   if (!apiSame) r.warn(`${v}: o OpenAPI atual difere do registrado no snapshot; a página derivada não foi comparada`);
   const expected = new Map(files.map(([out, c]) => [out.replace(/^spec\//, ''), c]));
   const onDisk = walk(dir).map((f) => relative(dir, f).split('\\').join('/')).filter((f) => !f.startsWith('_'));
@@ -62,7 +62,7 @@ for (const v of versions) {
     process.stdout.write(res.stdout);
     if (res.status !== 0) r.error(`${v}: ${check} falhou:\n${res.stderr}`);
   }
-  const current = sha(join(SITE_DIR, '..', 'spec', 'PROTOCOLO.md')) === origem.sha256;
+  const current = sha(join(REPO_ROOT, 'spec', 'PROTOCOLO.md')) === origem.sha256;
   summary.push(`${v} (${same}/${expected.size} páginas iguais à regeneração; fonte ${origem.sha256.slice(0, 12)}…${current ? ', = PROTOCOLO.md atual' : ', PROTOCOLO.md atual já mudou'})`);
 }
 

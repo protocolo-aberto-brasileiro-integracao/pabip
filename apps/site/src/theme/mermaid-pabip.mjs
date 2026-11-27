@@ -7,7 +7,7 @@
 // cair em azul/roxo) são fixadas explicitamente.
 import {readFileSync} from 'node:fs';
 
-const {color: c, font} = JSON.parse(readFileSync(new URL('../../../marca/tokens.json', import.meta.url), 'utf8'));
+const {color: c, font} = JSON.parse(readFileSync(new URL('../../../../marca/tokens.json', import.meta.url), 'utf8'));
 
 export const mermaidThemeVariables = {
   darkMode: false,

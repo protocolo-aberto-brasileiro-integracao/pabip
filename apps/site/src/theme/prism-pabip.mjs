@@ -4,7 +4,7 @@
 // (claro: sobre névoa; escuro: sobre grafite, sem cinza/verde-nó como texto).
 import {readFileSync} from 'node:fs';
 
-const {color: c} = JSON.parse(readFileSync(new URL('../../../marca/tokens.json', import.meta.url), 'utf8'));
+const {color: c} = JSON.parse(readFileSync(new URL('../../../../marca/tokens.json', import.meta.url), 'utf8'));
 
 const theme = (plain, comment, string, accent) => ({
   plain,

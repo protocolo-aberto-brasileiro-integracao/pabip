@@ -6,6 +6,8 @@ import {fileURLToPath} from 'node:url';
 import yaml from 'js-yaml';
 
 export const SITE_DIR = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
+// Raiz do monorepo (apps/site → ../..): spec/ e marca/ moram lá.
+export const REPO_ROOT = resolve(SITE_DIR, '..', '..');
 export const MANIFEST_PATH = join(SITE_DIR, 'page-map.yaml');
 
 // Fase 6: snapshots versionados da Especificação (scripts/snapshot-version.mjs).
@@ -24,11 +26,11 @@ export function loadManifest() {
     const manifest = yaml.load(readFileSync(join(fonte, 'page-map.yaml'), 'utf8'));
     manifest.sourcePath = join(fonte, 'PROTOCOLO.md');
     manifest.snapshot = v;
-    // Monorepo: swagger/ virou spec/openapi/. Snapshots anteriores congelaram o caminho
+    // Monorepo: swagger/ virou spec/openapi/ (e o site foi para apps/site). Snapshots anteriores congelaram o caminho
     // antigo no page-map de _fonte (protegido por sha256), então o remapeamento é em memória.
     for (const p of manifest.pages) {
       if (!p.openapi) continue;
-      for (const k of ['file', 'html']) if (p.openapi[k]) p.openapi[k] = p.openapi[k].replace(/^\.\.\/swagger\//, '../spec/openapi/');
+      for (const k of ['file', 'html']) if (p.openapi[k]) p.openapi[k] = p.openapi[k].replace(/^\.\.\/swagger\//, '../../spec/openapi/');
     }
     return manifest;
   }

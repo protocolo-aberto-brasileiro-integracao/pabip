@@ -17,7 +17,7 @@ import {createHash} from 'node:crypto';
 import {existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync} from 'node:fs';
 import {dirname, join, relative} from 'node:path';
 import {pathToFileURL} from 'node:url';
-import {MANIFEST_PATH, SITE_DIR, SNAPSHOT_DOCS_DIR, SNAPSHOT_FONTE, loadManifest, snapshotDir} from './lib/page-map.mjs';
+import {MANIFEST_PATH, REPO_ROOT, SITE_DIR, SNAPSHOT_DOCS_DIR, SNAPSHOT_FONTE, loadManifest, snapshotDir} from './lib/page-map.mjs';
 import {generateSpec, readSourceLines} from './lib/split-core.mjs';
 import {openapiConfig} from './lib/openapi.mjs';
 
@@ -63,7 +63,7 @@ const origem = {
   linhas: lines.length,
   manifesto: 'page-map.yaml',
   manifesto_sha256: sha(readFileSync(MANIFEST_PATH)),
-  openapi: relative(join(SITE_DIR, '..'), api.yamlPath),
+  openapi: relative(REPO_ROOT, api.yamlPath),
   openapi_sha256: sha(readFileSync(api.yamlPath)),
   git: null,
   nota: 'Repositório sem commits/tags no momento do snapshot (doc 03 R9): a origem é o arquivo atual, identificado pelo sha256. O Preâmbulo não é versionado (D-21): as páginas editoriais seguem a fonte atual.',

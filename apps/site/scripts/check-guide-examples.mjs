@@ -12,7 +12,7 @@ import {reporter} from './lib/check-util.mjs';
 
 const r = reporter('check-guide-examples');
 const DIR = join(SITE_DIR, 'content/docs/implementar/leituras-de-placa');
-const YAML = join(SITE_DIR, '../spec/openapi/pabip-recebendo-leituras-de-placa.openapi.yaml');
+const YAML = join(SITE_DIR, '../../spec/openapi/pabip-recebendo-leituras-de-placa.openapi.yaml');
 // título do bloco → schema (components.schemas); null = só parse (exemplo elidido).
 const SCHEMAS = {
   'passo-1-autenticacao.mdx|Resposta 401 (Problem Details)': 'ProblemDetails',

@@ -9,13 +9,13 @@ import {join} from 'node:path';
 import {createHash} from 'node:crypto';
 import {SITE_DIR} from './lib/page-map.mjs';
 
-const ROOT = join(SITE_DIR, '..');
+const ROOT = join(SITE_DIR, '..', '..');
 // Rótulo corrente do documento (cabeçalho do PROTOCOLO.md): os casos de snapshot-version congelam ESTA versão no sandbox.
 const CUR = readFileSync(join(ROOT, 'spec/PROTOCOLO.md'), 'utf8').split('\n').slice(0, 12).join(' ').match(/\bv\d+\.\d+\b/)[0];
 
 function sandbox() {
   const dir = mkdtempSync(join(tmpdir(), 'pabip-neg-'));
-  const site = join(dir, 'site');
+  const site = join(dir, 'apps', 'site');
   for (const p of ['scripts', 'content', 'page-map.yaml', 'package.json', 'src', 'static']) cpSync(join(SITE_DIR, p), join(site, p), {recursive: true});
   // Fase 6: snapshots versionados da spec (e a sidebar, usada pelo snapshot-version).
   for (const p of ['sidebars', 'spec_versioned_docs', 'spec_versioned_sidebars', 'spec_versions.json']) if (existsSync(join(SITE_DIR, p))) cpSync(join(SITE_DIR, p), join(site, p), {recursive: true});

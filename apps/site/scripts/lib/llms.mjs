@@ -22,7 +22,7 @@ const LOGOS = [
   {file: 'favicon.svg', label: 'Favicon / app icon (símbolo sobre grafite)'},
 ];
 const COLOR_ROLES = {grafite: 'marca', 'verde-no': 'marca', 'verde-ativo': 'marca'};
-const marcaTokens = (siteDir) => JSON.parse(readFileSync(join(siteDir, '..', 'marca', 'tokens.json'), 'utf8'));
+const marcaTokens = (siteDir) => JSON.parse(readFileSync(join(siteDir, '..', '..', 'marca', 'tokens.json'), 'utf8'));
 export const MANIFEST_FILE = '.docusaurus/pabip-llms-manifest.json';
 export const INDEX_LINE = '> Índice completo da documentação em [/llms.txt](/llms.txt). Use-o para descobrir todas as páginas antes de seguir explorando.';
 export const PARTIAL_BEGIN = '<!-- início do trecho literal de PROTOCOLO.md -->';

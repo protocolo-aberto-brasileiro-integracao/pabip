@@ -8,7 +8,7 @@
 # - `group` define a seção da sidebar e o eyebrow (rótulo em `groups`).
 # - Páginas sem `sections` são geradas com `body` (moldura/placeholder).
 
-source: ../spec/PROTOCOLO.md
+source: ../../spec/PROTOCOLO.md
 version_path: rascunho
 
 groups:
@@ -328,8 +328,8 @@ pages:
     derived: openapi   # 3.2: corpo gerado de spec/openapi/*.yaml (doc 03 §4.4); cópia em static/api/ pelo build-api
     sections: []
     openapi:
-      file: ../spec/openapi/pabip-recebendo-leituras-de-placa.openapi.yaml
-      html: ../spec/openapi/pabip-recebendo-leituras-de-placa.html
+      file: ../../spec/openapi/pabip-recebendo-leituras-de-placa.openapi.yaml
+      html: ../../spec/openapi/pabip-recebendo-leituras-de-placa.html
       # Operação do yaml → quem expõe, escopo exigido (§3.4) e seções normativas.
       # check-openapi confere escopo e caminho contra o yaml e a fonte.
       endpoints:
