@@ -1,0 +1,66 @@
+---
+title: Perfis de conformidade e capabilities
+sidebar_label: Perfis e capacidades
+description: A diferença entre o perfil (o que a implementação declara) e a capability (o que cada sensor node oferece), e como os dois se relacionam.
+normative: false
+---
+
+Dois termos parecidos aparecem em todo o PABIP e são fáceis de confundir. A regra curta, do [Glossário](/especificacao/rascunho/base/glossario#sec-1-2): **perfil é da implementação; capability é do nó.** Esta página explica [os perfis](#perfis-o-que-a-implementação-declara), [as capabilities](#capabilities-o-que-cada-nó-oferece) e [como os dois se encontram](#como-os-dois-se-relacionam).
+
+## Perfis: o que a implementação declara
+
+O PABIP não é adotado em bloco. Cada implementação declara os **perfis de conformidade** que oferece, na sua documentação pública, e os entes públicos consomem só o que está declarado. A conformidade é avaliada perfil a perfil ([§2](/especificacao/rascunho/base/perfis-de-conformidade#sec-2)).
+
+Os perfis da versão atual são `sensor-nodes`, `video-live`, `video-recorded`, `image-analytics-plates`, `image-analytics-faces` e `feedback`. Alguns dependem de outros: os dois perfis de vídeo dependem de `sensor-nodes`, porque o vídeo é pedido por sensor node. A tabela completa, com o que cada perfil cobre e as dependências, está em [§2](/especificacao/rascunho/base/perfis-de-conformidade#sec-2).
+
+```mermaid
+flowchart LR
+  SN["sensor-nodes"]
+  VL["video-live"] --> SN
+  VR["video-recorded"] --> SN
+  IAP["image-analytics-plates"]
+  IAF["image-analytics-faces"]
+  FB["feedback"]
+```
+
+Descrição do diagrama: `video-live` e `video-recorded` apontam para `sensor-nodes`, de que dependem. `image-analytics-plates`, `image-analytics-faces` e `feedback` não têm dependência.
+
+As dependências também valem para quem consome: a regra exata, para os dois lados, está em [§2](/especificacao/rascunho/base/perfis-de-conformidade#sec-2).
+
+## Capabilities: o que cada nó oferece
+
+Um mesmo Ente Privado pode operar nós diferentes. Por isso, cada sensor node declara suas próprias **capabilities**, um subconjunto de `live`, `recorded`, `lpr` e `facial`, no payload do Eixo 2 ([§4.2](/especificacao/rascunho/eixo-2/payload#sec-4-2)).
+
+| Capability | O nó… | Eixo |
+| --- | --- | --- |
+| `live` | serve stream de vídeo ao vivo | 3 |
+| `recorded` | tem histórico de vídeo e catálogo de descoberta | 3 |
+| `lpr` | produz eventos de placa (`plate`) | 4 |
+| `facial` | produz eventos de face (`face`) | 4 |
+
+## Como os dois se relacionam
+
+O perfil diz **o que a implementação sabe fazer**; a capability diz **o que um nó específico entrega**. Como as capabilities são declaradas nó a nó, quem consome olha as duas coisas: o perfil declarado, para saber que endpoints existem, e a capability de cada nó, para saber o que pedir a ele.
+
+| Perfil da implementação | Capability do nó relacionada |
+| --- | --- |
+| `video-live` | `live` |
+| `video-recorded` | `recorded` |
+| `image-analytics-plates` | `lpr` |
+| `image-analytics-faces` | `facial` |
+| `sensor-nodes`, `feedback` | — |
+
+:::note
+Esta página é **informativa**. A relação entre perfis e capabilities é uma leitura conjunta de [§2](/especificacao/rascunho/base/perfis-de-conformidade#sec-2) e [§4.2](/especificacao/rascunho/eixo-2/payload#sec-4-2); em caso de dúvida, vale o texto dessas seções.
+:::
+
+## Próximos passos
+
+<Cards>
+  <Card title="Por onde começar" icon="arrow" href="/docs/implementar/por-onde-comecar">
+    Que perfis e escopos o seu caso de uso envolve.
+  </Card>
+  <Card title="Perfis de conformidade" icon="spec" href="/especificacao/rascunho/base/perfis-de-conformidade">
+    A tabela normativa de perfis e dependências.
+  </Card>
+</Cards>

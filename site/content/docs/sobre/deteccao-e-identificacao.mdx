@@ -1,0 +1,75 @@
+---
+title: "Detecção e identificação: quem faz o quê"
+sidebar_label: Detecção e identificação
+description: Por que o PABIP separa detectar (Ente Privado) de identificar e agir (Ente Público), e como isso aparece nos contratos.
+normative: false
+---
+
+Uma ideia organiza o PABIP inteiro: **o Ente Privado detecta; o Ente Público identifica.** Esta página explica [o que cada verbo significa](#dois-verbos-diferentes), [por que a separação existe](#por-que-separar) e [onde ela aparece nos contratos](#onde-a-separação-aparece-nos-contratos).
+
+## Dois verbos diferentes
+
+O [Glossário](/especificacao/rascunho/base/glossario#sec-1-2) define os dois termos:
+
+- **Detecção** — ato do Ente Privado de localizar um padrão na imagem (uma placa, um rosto) **sem atribuir identidade**.
+- **Identificação** — cruzamento com bases e atribuição de identidade a uma detecção. Prerrogativa exclusiva do Ente Público.
+
+Um exemplo do próprio protocolo: o Ente Privado informa "placa ABC1D23 lida no nó X com confiança 0.97". O que essa placa significa — se tem restrição, a quem pertence, se justifica uma ação — só o Ente Público decide ([§6.6](/especificacao/rascunho/eixo-4/separacao-deteccao-identificacao#sec-6-6)).
+
+| | Ente Privado | Ente Público |
+| --- | --- | --- |
+| Localiza o padrão na imagem | Sim | — |
+| Informa confiança, local e horário | Sim | — |
+| Acessa bases públicas de restrição | Não | Sim |
+| Atribui identidade | Não | Sim |
+| Decide e executa a ação operacional | Não | Sim |
+
+## Por que separar
+
+A separação é **estrutural, não operacional** ([§6.6](/especificacao/rascunho/eixo-4/separacao-deteccao-identificacao#sec-6-6)). Ela não depende de boa vontade: o desenho do protocolo simplesmente não dá ao Ente Privado o que seria preciso para identificar.
+
+Isso tem três efeitos:
+
+1. **Proteção de dados.** A LGPD by design trata a separação como condição de conformidade: o privado não tem acesso ao que é do Estado ([§8.1](/especificacao/rascunho/transversais/lgpd#sec-8-1)).
+2. **Papéis claros.** As forças de segurança mantêm o que é delas — o monopólio legítimo da ação, o cruzamento com bases restritas, a investigação e a responsabilidade pelo desfecho —, como descreve [A cooperação que queremos](/docs/sobre/por-que-pabip#a-cooperação-que-queremos).
+3. **Contrapartida sem retrocesso.** O retorno ao Ente Privado é estatístico, sem nomes nem detalhes de operação, então a separação também vale no caminho de volta ([§7.5](/especificacao/rascunho/eixo-5/contrapartida#sec-7-5)).
+
+## Onde a separação aparece nos contratos
+
+A regra não fica só no texto: ela molda os payloads.
+
+- **Eventos de placa** carregam a leitura e a confiança, não quem é o dono do veículo ([§6.4](/especificacao/rascunho/eixo-4/dados-por-batchtype#sec-6-4)).
+- **Eventos de face** reportam apenas que um rosto foi detectado, com a confiança da detecção — nada de identidade ([§6.4](/especificacao/rascunho/eixo-4/dados-por-batchtype#sec-6-4)).
+- **Evidências** viajam como URL pré-assinada, e o frame de contexto fica no endpoint de detalhe, não no envelope ([§8.1](/especificacao/rascunho/transversais/lgpd#sec-8-1)).
+
+```mermaid
+flowchart LR
+  CAM["Câmera do Ente Privado"] --> DET["Detecção<br/>placa ou rosto + confiança"]
+  DET -- "evento padronizado" --> ID["Identificação<br/>cruzamento com bases públicas"]
+  ID --> ACAO["Decisão e ação operacional"]
+  subgraph Privado["Ente Privado"]
+    CAM
+    DET
+  end
+  subgraph Publico["Ente Público"]
+    ID
+    ACAO
+  end
+```
+
+Descrição do diagrama: a câmera e a detecção ficam do lado do Ente Privado; o evento padronizado cruza a fronteira; a identificação e a ação ficam do lado do Ente Público.
+
+:::note
+Esta página é **informativa** e não cria obrigações. A regra está em [§6.6 Separação detecção/identificação](/especificacao/rascunho/eixo-4/separacao-deteccao-identificacao#sec-6-6) e em [§8.1 LGPD by design](/especificacao/rascunho/transversais/lgpd#sec-8-1).
+:::
+
+## Próximos passos
+
+<Cards>
+  <Card title="Privacidade por construção" icon="key" href="/docs/sobre/privacidade">
+    Minimização, separação e retenção em todos os eixos.
+  </Card>
+  <Card title="Perguntas frequentes" icon="info" href="/docs/faq">
+    Respostas curtas, sempre com link para a norma.
+  </Card>
+</Cards>

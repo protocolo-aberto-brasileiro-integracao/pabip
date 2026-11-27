@@ -1,0 +1,83 @@
+{
+  "name": "site",
+  "version": "0.0.0",
+  "private": true,
+  "scripts": {
+    "split": "node scripts/split-protocolo.mjs",
+    "check:coverage": "node scripts/check-coverage.mjs",
+    "check:normative": "node scripts/check-normative.mjs",
+    "check:anchors": "node scripts/check-anchors.mjs",
+    "check:idempotent": "node scripts/check-idempotent.mjs",
+    "check:source": "node scripts/check-source-findings.mjs",
+    "check": "npm run split && npm run check:coverage && npm run check:normative && npm run check:anchors && npm run check:snapshots && npm run check:idempotent && npm run check:source && npm run check:literals && npm run check:placeholders && npm run check:errors && npm run check:openapi && npm run check:examples",
+    "sync:brand": "node scripts/sync-brand.mjs",
+    "vendor:fonts": "node scripts/vendor-fonts.mjs",
+    "check:brand": "node scripts/check-brand.mjs",
+    "check:contrast": "node scripts/check-contrast.mjs",
+    "check:negative": "node scripts/test-checks-negative.mjs",
+    "prestart": "npm run split && npm run sync:brand && npm run build:api",
+    "docusaurus": "docusaurus",
+    "start": "docusaurus start",
+    "build": "node scripts/build.mjs",
+    "build:release": "node scripts/build.mjs --release",
+    "swizzle": "docusaurus swizzle",
+    "clear": "docusaurus clear",
+    "serve": "docusaurus serve",
+    "write-translations": "docusaurus write-translations",
+    "write-heading-ids": "docusaurus write-heading-ids",
+    "test:e2e": "npm run build && playwright test",
+    "check:literals": "node scripts/check-literals.mjs",
+    "check:placeholders": "node scripts/check-placeholders.mjs",
+    "check:errors": "node scripts/derive-errors.mjs",
+    "check:openapi": "node scripts/check-openapi.mjs",
+    "check:examples": "node scripts/check-guide-examples.mjs",
+    "build:api": "node scripts/build-api.mjs",
+    "build:llms": "node scripts/build-llms.mjs",
+    "check:llms": "node scripts/check-llms.mjs",
+    "snapshot": "node scripts/snapshot-version.mjs",
+    "check:snapshots": "node scripts/check-snapshots.mjs",
+    "pdf": "node scripts/build-pdf.mjs",
+    "qa": "node scripts/qa.mjs"
+  },
+  "dependencies": {
+    "@docusaurus/core": "3.10.2",
+    "@docusaurus/faster": "3.10.2",
+    "@docusaurus/plugin-client-redirects": "3.10.2",
+    "@docusaurus/preset-classic": "3.10.2",
+    "@docusaurus/theme-mermaid": "3.10.2",
+    "@easyops-cn/docusaurus-search-local": "0.55.3",
+    "@mdx-js/react": "^3.0.0",
+    "clsx": "^2.0.0",
+    "js-yaml": "4.1.0",
+    "prism-react-renderer": "^2.3.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.0",
+    "@docusaurus/module-type-aliases": "3.10.2",
+    "@docusaurus/types": "3.10.2",
+    "@fontsource/ibm-plex-mono": "5.3.0",
+    "@fontsource/poppins": "5.3.0",
+    "@fontsource/space-grotesk": "5.3.0",
+    "@playwright/test": "1.64.1",
+    "ajv": "8.20.0",
+    "ajv-formats": "2.1.1",
+    "lighthouse": "13.5.0"
+  },
+  "browserslist": {
+    "production": [
+      ">0.5%",
+      "not dead",
+      "not op_mini all"
+    ],
+    "development": [
+      "last 3 chrome version",
+      "last 3 firefox version",
+      "last 5 safari version"
+    ]
+  },
+  "engines": {
+    "node": ">=20.0"
+  }
+}

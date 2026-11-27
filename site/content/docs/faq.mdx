@@ -1,0 +1,76 @@
+---
+title: Perguntas frequentes
+sidebar_label: Perguntas frequentes
+description: Respostas curtas às dúvidas mais comuns sobre o PABIP, cada uma com link para a seção da Especificação que decide.
+normative: false
+---
+
+Respostas curtas às dúvidas mais comuns. Cada resposta remete à seção da Especificação que decide a questão; em caso de diferença, vale a Especificação.
+
+## Autenticação
+
+<AccordionGroup>
+  <Accordion title="Preciso implementar login ou refresh de token?">
+    Não. Não há endpoint de login nem de refresh: a API key é provisionada fora do protocolo e usada diretamente, em todas as chamadas, sobre TLS ([§3.2](/especificacao/rascunho/eixo-1/consumo#sec-3-2)).
+  </Accordion>
+  <Accordion title="Quem emite a API key em cada sentido?">
+    Quem expõe o endpoint. No consumo (Ente Público → Ente Privado), quem emite é o Ente Privado ([§3.2](/especificacao/rascunho/eixo-1/consumo#sec-3-2)). Na publicação de eventos (Ente Privado → Ente Público), quem emite é o Ente Público ([§3.3](/especificacao/rascunho/eixo-1/publicacao#sec-3-3)). Em nenhum dos sentidos o cliente auto-provisiona acesso.
+  </Accordion>
+  <Accordion title="Posso registrar a API key nos logs para depurar?">
+    Não a key em si. Um identificador derivado, como prefixo ou hash, pode ser registrado para rastreabilidade ([§3.1](/especificacao/rascunho/eixo-1/modelo-unico#sec-3-1)).
+  </Accordion>
+</AccordionGroup>
+
+## Versões e perfis
+
+<AccordionGroup>
+  <Accordion title="Por que a versão vai no header e não na URL?">
+    O header `X-API-Version` reduz a fricção de leitura em logs e ferramentas (cURL, proxies) e mantém os paths estáveis entre versões compatíveis ([§1.3](/especificacao/rascunho/base/versionamento#sec-1-3)). Veja também [Versionamento](/docs/sobre/versionamento).
+  </Accordion>
+  <Accordion title="Qual a diferença entre perfil e capability?">
+    Perfil é da implementação; capability é do nó ([§1.2](/especificacao/rascunho/base/glossario#sec-1-2)). O perfil diz que endpoints a implementação oferece; a capability diz o que cada sensor node entrega. Veja [Perfis e capacidades](/docs/sobre/perfis-e-capacidades).
+  </Accordion>
+  <Accordion title="Preciso implementar todos os eixos?">
+    Não. A conformidade é avaliada por perfil, não em bloco; cada implementação declara os perfis que oferece, respeitando as dependências entre eles ([§2](/especificacao/rascunho/base/perfis-de-conformidade#sec-2)).
+  </Accordion>
+</AccordionGroup>
+
+## Privacidade e dados
+
+<AccordionGroup>
+  <Accordion title="O Ente Privado pode identificar uma pessoa?">
+    Não. O Ente Privado detecta; o cruzamento com bases, a identificação e a decisão operacional são prerrogativa exclusiva do Ente Público ([§6.6](/especificacao/rascunho/eixo-4/separacao-deteccao-identificacao#sec-6-6)). Veja [Detecção e identificação](/docs/sobre/deteccao-e-identificacao).
+  </Accordion>
+  <Accordion title="Quanto tempo a evidência de face pode ser guardada?">
+    O Ente Privado apaga a evidência de face (recorte e frame de contexto) em até 10 minutos após a detecção ([§6.4](/especificacao/rascunho/eixo-4/dados-por-batchtype#sec-6-4)).
+  </Accordion>
+  <Accordion title="O que acontece se uma streamUrl vazar?">
+    O estrago é limitado: a `streamUrl` é pré-assinada, de uso único e com TTL curto (≤ 5 min), então um link vazado não vira acesso permanente. A abertura da sessão exige uma API key válida e fica registrada em auditoria ([§5.2](/especificacao/rascunho/eixo-3/sessao-de-playback#sec-5-2)).
+  </Accordion>
+</AccordionGroup>
+
+## Contrapartida
+
+<AccordionGroup>
+  <Accordion title="A contrapartida é por evento?">
+    Não. A contrapartida é agregada e periódica; não é devolutiva 1:1 por evento, e não há expectativa de o Ente Público declarar "não agi" ou "falso positivo" para cada evento ([§7.2](/especificacao/rascunho/eixo-5/contrapartida#sec-7-2), [§7.3](/especificacao/rascunho/eixo-5/contrapartida#sec-7-3)).
+  </Accordion>
+  <Accordion title="A contrapartida identifica pessoas ou operações?">
+    Não. O resultado é estatístico, não investigativo: não contém nomes, números de inquérito ou processo, nem detalhes táticos da operação ([§7.5](/especificacao/rascunho/eixo-5/contrapartida#sec-7-5)).
+  </Accordion>
+</AccordionGroup>
+
+:::note
+Esta página é **informativa** e não cria obrigações. Não encontrou sua dúvida? Comece pela [Especificação](/especificacao/rascunho/) ou por [Por onde começar](/docs/implementar/por-onde-comecar).
+:::
+
+## Próximos passos
+
+<Cards>
+  <Card title="Por onde começar" icon="arrow" href="/docs/implementar/por-onde-comecar">
+    O caminho de implementação para o seu papel.
+  </Card>
+  <Card title="Especificação" icon="spec" href="/especificacao/rascunho/">
+    O texto normativo completo.
+  </Card>
+</Cards>

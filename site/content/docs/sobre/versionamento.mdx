@@ -1,0 +1,70 @@
+---
+title: Versionamento e ciclo de vida do protocolo
+sidebar_label: Versionamento
+description: A diferença entre a versão do documento (v0.5) e a versão do contrato HTTP (X-API-Version), os estados de uma versão e como o site os mostra.
+normative: false
+---
+
+O PABIP tem **duas numerações** que convivem e não devem ser confundidas: a [versão do documento](#a-versão-do-documento), que identifica o texto da especificação, e a [versão do contrato](#a-versão-do-contrato-x-api-version), que identifica a compatibilidade da API. Esta página explica as duas, os [estados de uma versão](#estados-de-uma-versão) e [como o site organiza as versões](#versões-neste-site).
+
+## A versão do documento
+
+O documento da especificação se declara **v0.5, em discussão técnica**, sob licença Apache 2.0 ([raiz da Especificação](/especificacao/rascunho/)). É esse rótulo que o site usa no seletor de versão da aba Especificação: hoje há o **Rascunho (v0.5)** e a versão Atual, **v0.4**.
+
+A versão do documento muda quando o texto muda: novas seções, esclarecimentos, correções.
+
+## A versão do contrato (X-API-Version)
+
+A compatibilidade da API trafega no header `X-API-Version: 1`, e não no path das URLs ([§1.3](/especificacao/rascunho/base/versionamento#sec-1-3)). A Especificação justifica a escolha: reduz a fricção de leitura em logs e ferramentas como cURL e proxies, e mantém os paths estáveis ao longo de versões compatíveis.
+
+O que exige mudar esse número é uma **mudança incompatível**. A Especificação dá o critério para o schema de `data` de cada `batchType`: acrescentar campos opcionais é evolução aditiva; remover ou renomear campos, ou mudar tipos, é breaking change e exige novo valor de `X-API-Version` ([§6.2](/especificacao/rascunho/eixo-4/envelope-e-evento#sec-6-2)).
+
+| | Versão do documento | Versão do contrato |
+| --- | --- | --- |
+| Exemplo | v0.5 | `X-API-Version: 1` |
+| Onde aparece | Capa da especificação e seletor do site | Header de cada requisição HTTP |
+| Muda quando | O texto da especificação muda | Há mudança incompatível no contrato |
+| Quem lê | Pessoas que implementam e decidem | Clientes e servidores da API |
+
+:::tip
+Envie sempre o header `X-API-Version` explicitamente. A Especificação recomenda isso aos clientes, e o comportamento para requisições sem o header está em [§1.3](/especificacao/rascunho/base/versionamento#sec-1-3).
+:::
+
+## Estados de uma versão
+
+O site adota três estados para uma versão do documento, como fazem outras especificações abertas:
+
+<Steps>
+  <Step title="Rascunho">
+    A cópia de trabalho, que muda a cada revisão. É o estado atual da v0.5.
+  </Step>
+  <Step title="Atual">
+    Uma versão fechada e recomendada para novas implementações. Hoje, a v0.4.
+  </Step>
+  <Step title="Final">
+    Uma versão fechada que não recebe mais mudanças e permanece publicada para referência.
+  </Step>
+</Steps>
+
+A política de depreciação — por quanto tempo uma versão anterior continua suportada depois que outra se torna Atual — **ainda não está definida** na versão v0.5. Ela cabe à [governança aberta](/comunidade/governanca) do protocolo.
+
+## Versões neste site
+
+- Só a aba **Especificação** é versionada. A Documentação descreve sempre a versão mais recente.
+- O endereço `/especificacao/` leva à versão Atual, hoje a v0.4. O [Rascunho](/especificacao/rascunho/) fica em endereço próprio.
+- Quando uma versão for fechada, ela ganha um endereço próprio (por exemplo, `/especificacao/v0.4/`) e o Rascunho segue como cópia de trabalho.
+
+:::note
+Esta página é **informativa**. A regra de versionamento do contrato está em [§1.3](/especificacao/rascunho/base/versionamento#sec-1-3); os estados Rascunho, Atual e Final são uma convenção de publicação deste site.
+:::
+
+## Próximos passos
+
+<Cards>
+  <Card title="Versionamento (norma)" icon="spec" href="/especificacao/rascunho/base/versionamento">
+    O texto normativo sobre o header X-API-Version.
+  </Card>
+  <Card title="Perguntas frequentes" icon="info" href="/docs/faq">
+    Inclui por que a versão vai no header.
+  </Card>
+</Cards>

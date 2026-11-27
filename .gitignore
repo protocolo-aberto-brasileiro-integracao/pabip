@@ -1,0 +1,13 @@
+# Sistema / editores
+.DS_Store
+.obsidian/
+.idea/
+.vscode/
+
+# Dependências e logs (cada pacote também tem o próprio .gitignore)
+node_modules/
+*.log
+
+# Fonte Saans (licença comercial): não é redistribuída neste repositório público.
+# O site usa fontes OFL vendorizadas em site/static/fonts/.
+font-saans/

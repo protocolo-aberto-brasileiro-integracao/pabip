@@ -1,0 +1,193 @@
+---
+title: "Passo 2 — Receber o batch de placas"
+sidebar_label: "Passo 2 · Receber o batch"
+description: Como validar o envelope de placas em POST /image-analytics/events, responder 202 e garantir throughput, tamanho máximo e idempotência.
+normative: false
+---
+
+O Ente Privado publica os eventos em `POST /image-analytics/events`, em **batches homogêneos**. Você valida o envelope inteiro e responde: aceita tudo ou rejeita tudo ([§6.1](/especificacao/rascunho/eixo-4/transporte#sec-6-1)). Veja [o envelope](#o-envelope-que-chega), [cada evento](#cada-evento-de-placa), [como responder](#responda), [a capacidade que você garante](#capacidade-que-você-garante) e [os erros](#erros-do-recebimento).
+
+## O envelope que chega
+
+<CodeGroup>
+  <TabItem value="http" label="HTTP">
+
+```http title="Requisição"
+POST /image-analytics/events HTTP/1.1
+Host: ente-publico.tld
+Content-Type: application/json
+X-API-Version: 1
+X-API-Key: ak_live_2b91f0...
+
+{ "batchId": "0190f8a1-2b3c-7d4e-8f90-1a2b3c4d5e6f", "batchType": "plate", ... }
+```
+
+  </TabItem>
+  <TabItem value="json" label="JSON">
+
+```json title="batch.json"
+{
+  "batchId": "0190f8a1-2b3c-7d4e-8f90-1a2b3c4d5e6f",
+  "batchTime": "2026-05-08T14:00:00-03:00",
+  "batchCount": 2,
+  "batchType": "plate",
+  "events": [ ... ]
+}
+```
+
+  </TabItem>
+  <TabItem value="curl" label="cURL">
+
+```bash title="Simular o Ente Privado"
+curl -X POST "https://ente-publico.tld/image-analytics/events" \
+  -H "Content-Type: application/json" \
+  -H "X-API-Version: 1" \
+  -H "X-API-Key: ak_live_2b91f0..." \
+  --data @batch.json
+```
+
+  </TabItem>
+</CodeGroup>
+
+| Campo | Tipo | O que validar |
+| --- | --- | --- |
+| `batchId` | UUID v7 | Único e estável; reentregas o preservam. É uma das chaves de idempotência ([§6.2](/especificacao/rascunho/eixo-4/envelope-e-evento#sec-6-2)). |
+| `batchTime` | ISO 8601 | Instante de publicação, com timezone explícito ([§6.2](/especificacao/rascunho/eixo-4/envelope-e-evento#sec-6-2)). |
+| `batchCount` | integer | Entre 1 e 500 e igual a `events.length`; se diferir, o envelope é inválido ([§6.2](/especificacao/rascunho/eixo-4/envelope-e-evento#sec-6-2), [§6.1](/especificacao/rascunho/eixo-4/transporte#sec-6-1)). |
+| `batchType` | string | Neste guia, sempre `plate`. O batch é homogêneo: misturar tipos é violação ([§6.2](/especificacao/rascunho/eixo-4/envelope-e-evento#sec-6-2)). |
+| `events` | array | Lista de eventos, com cardinalidade entre 1 e 500 ([§6.2](/especificacao/rascunho/eixo-4/envelope-e-evento#sec-6-2)). |
+
+## Cada evento de placa
+
+```json title="Um item de events"
+{
+  "eventId": "0190f8a1-2b3c-7d4e-8f90-aaaabbbbcccc",
+  "eventTime": "2026-05-08T14:00:00-03:00",
+  "sensorNodeId": "b3f1c2a4-5d6e-4789-9012-3456789abcde",
+  "partnerName": "Ente Privado Exemplo",
+  "latitude": -22.9035,
+  "longitude": -43.1808,
+  "evidenceUrl": "https://cdn.ente-privado.tld/crop.jpg?token=...",
+  "data": {
+    "plate": "ABC1D23",
+    "confidence": 0.97
+  }
+}
+```
+
+| Campo | Obrigatório | Observação |
+| --- | --- | --- |
+| `eventId` | sim | UUID v7. A outra chave de idempotência: deduplique por ele ([§6.3](/especificacao/rascunho/eixo-4/envelope-e-evento#sec-6-3), [§6.2](/especificacao/rascunho/eixo-4/envelope-e-evento#sec-6-2)). |
+| `eventTime` | sim | Instante da detecção, com timezone explícito ([§6.3](/especificacao/rascunho/eixo-4/envelope-e-evento#sec-6-3)). |
+| `sensorNodeId` | sim | Nó que originou o evento, a mesma referência do manifesto de sensor nodes; resolvível no [Passo 4](/docs/implementar/leituras-de-placa/passo-4-sensor-node) ([§6.3](/especificacao/rascunho/eixo-4/envelope-e-evento#sec-6-3)). |
+| `partnerName` | sim | Nome do Ente Privado de origem. Persista (veja abaixo) ([§6.3](/especificacao/rascunho/eixo-4/envelope-e-evento#sec-6-3)). |
+| `latitude` / `longitude` | sim | WGS84 do nó ([§6.3](/especificacao/rascunho/eixo-4/envelope-e-evento#sec-6-3)). |
+| `evidenceUrl` | sim | Crop da placa em alta resolução, pré-assinado ([§6.3](/especificacao/rascunho/eixo-4/envelope-e-evento#sec-6-3)); as URLs de evidência valem por TTL ≤ 5 min e uma única vez ([§6.5](/especificacao/rascunho/eixo-4/detalhe-do-evento#sec-6-5)). Baixe prontamente se for guardar a evidência. |
+| `data` | sim | No primeiro envio, apenas `plate` e `confidence`, o essencial à triagem. Metadados de veículo só vêm no detalhe ([Passo 3](/docs/implementar/leituras-de-placa/passo-3-detalhe)) ([§6.4](/especificacao/rascunho/eixo-4/dados-por-batchtype#sec-6-4)). |
+
+:::info[Persista o partnerName]
+O Ente Público precisa persistir `partnerName`: é a base para atribuir a contrapartida à rede de origem ([§4.2](/especificacao/rascunho/eixo-2/payload#sec-4-2)), mesmo que o Eixo 5 seja implementado depois ([§7](/especificacao/rascunho/eixo-5/contrapartida#sec-7)).
+:::
+
+## Responda
+
+A aceitação é **all-or-nothing**: valide o envelope e aceite com `202 Accepted` ou rejeite o batch inteiro com `4xx` ([§6.1](/especificacao/rascunho/eixo-4/transporte#sec-6-1)).
+
+<Steps>
+  <Step title="Autentique">
+    Valide `X-API-Key` e o escopo, como no [Passo 1](/docs/implementar/leituras-de-placa/passo-1-autenticacao).
+  </Step>
+  <Step title="Valide o envelope">
+    Campos obrigatórios, `batchType` homogêneo e `batchCount` igual a `events.length`; qualquer falha rejeita o batch inteiro ([§6.1](/especificacao/rascunho/eixo-4/transporte#sec-6-1)).
+  </Step>
+  <Step title="Deduplique">
+    Por `batchId` e por `eventId`, as duas camadas de idempotência ([§6.2](/especificacao/rascunho/eixo-4/envelope-e-evento#sec-6-2)).
+  </Step>
+  <Step title="Responda 202 e processe depois">
+    Responda com `batchId` e `acceptedCount`; o processamento de cada evento acontece após o `202` ([§6.1](/especificacao/rascunho/eixo-4/transporte#sec-6-1)).
+  </Step>
+</Steps>
+
+<CodeGroup>
+  <TabItem value="http" label="HTTP">
+
+```http title="Resposta"
+HTTP/1.1 202 Accepted
+Content-Type: application/json
+
+{ "batchId": "0190f8a1-2b3c-7d4e-8f90-1a2b3c4d5e6f", "acceptedCount": 2 }
+```
+
+  </TabItem>
+  <TabItem value="json" label="JSON">
+
+```json title="Corpo da resposta 202"
+{
+  "batchId": "0190f8a1-2b3c-7d4e-8f90-1a2b3c4d5e6f",
+  "acceptedCount": 2
+}
+```
+
+  </TabItem>
+  <TabItem value="curl" label="cURL">
+
+```bash title="Ver a resposta ao simular"
+curl -i -X POST "https://ente-publico.tld/image-analytics/events" \
+  -H "Content-Type: application/json" \
+  -H "X-API-Version: 1" \
+  -H "X-API-Key: ak_live_2b91f0..." \
+  --data @batch.json
+```
+
+  </TabItem>
+</CodeGroup>
+
+`acceptedCount` reflete o número de eventos aceitos, que pelo all-or-nothing é o total do envelope. A disponibilidade em `GET /image-analytics/{eventId}` é assíncrona e o protocolo não prescreve a latência entre aceitar e disponibilizar ([§6.1](/especificacao/rascunho/eixo-4/transporte#sec-6-1)).
+
+## Capacidade que você garante
+
+- **Throughput mínimo**, por Ente Privado autenticado: 100 req/s sustentado e 300 req/s em pico ([§6.1](/especificacao/rascunho/eixo-4/transporte#sec-6-1)). Com batches de até 500 eventos, isso cobre cardinalidades na ordem de 100M+ eventos/mês ([§6.1](/especificacao/rascunho/eixo-4/transporte#sec-6-1)).
+- **Payload máximo**: aceite requisições de até 1 MB; acima disso, responda `413` com `payload_too_large` ([§6.1](/especificacao/rascunho/eixo-4/transporte#sec-6-1)). Um batch realista de 500 eventos `plate` ocupa ~250 KB ([§6.1](/especificacao/rascunho/eixo-4/transporte#sec-6-1)).
+- **Idempotência em dupla camada**: deduplique por `eventId` e por `batchId`. Reentregas preservam os dois identificadores, então reprocessar é seguro ([§6.2](/especificacao/rascunho/eixo-4/envelope-e-evento#sec-6-2)).
+- **Responda rápido.** O Ente Privado usa timeout de 10 segundos e faz no máximo 2 retries (3 envios no total), com backoff exponencial e jitter, em caso de `5xx`, `429` ou timeout ([§6.1](/especificacao/rascunho/eixo-4/transporte#sec-6-1)). Responder rápido e ser idempotente evita duplicar dado sob reenvio.
+
+## Erros do recebimento
+
+Taxonomia canônica do recebimento ([§6.1](/especificacao/rascunho/eixo-4/transporte#sec-6-1)):
+
+| `type` | HTTP | Quando |
+| --- | --- | --- |
+| `invalid_envelope` | 400 | Envelope malformado, campos ausentes, `batchCount` ≠ `events.length`, mistura de tipos ([§6.1](/especificacao/rascunho/eixo-4/transporte#sec-6-1)). |
+| `invalid_api_key` | 401 | `X-API-Key` ausente, inválida ou revogada ([§6.1](/especificacao/rascunho/eixo-4/transporte#sec-6-1)). |
+| `insufficient_scope` | 403 | Key válida, mas sem o escopo de escrita coerente com o `batchType` ([§6.1](/especificacao/rascunho/eixo-4/transporte#sec-6-1)). |
+| `batch_already_processed` | 409 | `batchId` já recebido e processado (idempotência) ([§6.1](/especificacao/rascunho/eixo-4/transporte#sec-6-1)). |
+| `payload_too_large` | 413 | Payload acima de 1 MB ([§6.1](/especificacao/rascunho/eixo-4/transporte#sec-6-1)). |
+| `rate_limited` | 429 | Throughput acima do limite; inclua o header `Retry-After` ([§6.1](/especificacao/rascunho/eixo-4/transporte#sec-6-1)). |
+
+## Problemas comuns
+
+<AccordionGroup>
+  <Accordion title="Recebi o mesmo batchId duas vezes">
+    É uma reentrega: o Ente Privado reenvia com os mesmos `batchId` e `eventId` após timeout, `5xx` ou `429` ([§6.1](/especificacao/rascunho/eixo-4/transporte#sec-6-1)). Se o batch já foi processado, responda `409` com `batch_already_processed`; em todo caso, não duplique eventos ([§6.2](/especificacao/rascunho/eixo-4/envelope-e-evento#sec-6-2)).
+  </Accordion>
+  <Accordion title="Um único evento do batch está inválido">
+    A aceitação é all-or-nothing: rejeite o batch inteiro com `4xx` em vez de aceitar parte dele ([§6.1](/especificacao/rascunho/eixo-4/transporte#sec-6-1)).
+  </Accordion>
+  <Accordion title="O batch chegou com um campo novo em data">
+    Mudanças em `data` para um `batchType` existente são aditivas (novos campos opcionais); remover, renomear ou mudar o tipo de um campo exige nova `X-API-Version` ([§6.2](/especificacao/rascunho/eixo-4/envelope-e-evento#sec-6-2)). Um campo novo e opcional, portanto, não indica erro do Ente Privado: prepare o seu parser para isso.
+  </Accordion>
+  <Accordion title="A evidenceUrl expirou antes de eu baixar">
+    As URLs de evidência são pré-assinadas, com validade curta e uso único ([§6.5](/especificacao/rascunho/eixo-4/detalhe-do-evento#sec-6-5)). Baixe logo após receber, ou consulte o detalhe do evento no [Passo 3](/docs/implementar/leituras-de-placa/passo-3-detalhe).
+  </Accordion>
+</AccordionGroup>
+
+## Próximos passos
+
+<Cards>
+  <Card title="Passo 3 · Consultar o detalhe" icon="info" href="/docs/implementar/leituras-de-placa/passo-3-detalhe">
+    Enriqueça um evento com veículo, contexto e endereço.
+  </Card>
+  <Card title="Transporte" icon="spec" href="/especificacao/rascunho/eixo-4/transporte">
+    A norma completa do recebimento: throughput, retry e erros.
+  </Card>
+</Cards>

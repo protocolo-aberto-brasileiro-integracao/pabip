@@ -1,0 +1,1019 @@
+openapi: 3.0.3
+
+info:
+  title: PABIP — Recebendo Leituras de Placa (Ente Público)
+  version: "1"
+  x-protocol-version: v0.5
+  description: |
+    Especificação OpenAPI do perfil **`image-analytics-plates`** do
+    **Protocolo Aberto Brasileiro de Integração Público-Privado para Segurança
+    Pública (PABIP)**, na ótica do **Ente Público** que recebe leituras de placa
+    (LPR) de um **Ente Privado**.
+
+    Este documento cobre exatamente o escopo do *Guia — Recebendo Leituras de
+    Placa (Ente Público)* e agrupa os endpoints em dois papéis:
+
+    - **Você IMPLEMENTA (expõe).** `POST /image-analytics/events` — o webhook que
+      recebe os batches de placa. É o núcleo do guia (Passos 1 e 2). Servido pelo
+      **Ente Público** em `ente-publico.tld`.
+    - **Você CONSOME (cliente do Ente Privado).** `GET /image-analytics/{eventId}`
+      (detalhe enriquecido, Passo 3) e `GET /sensor-nodes` + `GET /sensor-nodes/{id}`
+      (resolução de nó, Passo 4). Todos **opcionais** e servidos pelo **Ente
+      Privado**. Documentados aqui para você gerar o cliente.
+
+    **Regras transversais (§1, §3, §6).**
+    - **TLS obrigatório** em toda requisição.
+    - Autenticação por **API key opaca** no header `X-API-Key` (nunca em URL nem
+      em logs).
+    - Versionamento no header **`X-API-Version: 1`** (nunca no path).
+    - Todos os erros seguem **RFC 7807 — Problem Details** com `type` sob
+      `https://protocolo-nacional.dev/problems/`.
+    - **Rastreabilidade (§3.5).** Headers opcionais `X-Request-Id` (nos dois
+      sentidos), `X-Actor-Id` e `X-Case-Ref` (só Ente Público → Ente Privado).
+      Nenhum deles é obrigatório e a ausência nunca causa rejeição. O servidor
+      gera `X-Request-Id` quando ausente e o devolve em toda resposta.
+
+    Referência normativa: `PROTOCOLO.md` §3 (Autenticação e rastreabilidade), §4 (Sensor Nodes) e
+    §6 (Analíticos de Imagem).
+  license:
+    name: Apache 2.0
+    url: https://www.apache.org/licenses/LICENSE-2.0
+  contact:
+    name: Protocolo Aberto (PABIP)
+    url: https://protocolo-nacional.dev
+
+servers:
+  - url: https://ente-publico.tld
+    description: >-
+      Endpoint que VOCÊ (Ente Público) expõe. Substitua pelo host real do seu
+      serviço receptor de eventos.
+  - url: https://integrations.gabriel.com.br
+    description: >-
+      Endpoint do ENTE PRIVADO que você consome (detalhe de evento e sensor
+      nodes). Substitua pelo host do parceiro.
+  - url: http://localhost:8787/gabriel
+    description: >-
+      Proxy local (swagger/serve.py) para o Ente Privado — use este server no
+      browser: a API não responde ao preflight CORS e chamadas diretas são
+      bloqueadas.
+
+tags:
+  - name: Recebimento (você expõe)
+    description: >-
+      Endpoint implementado pelo Ente Público. Núcleo do guia — recebe os batches
+      de placa via webhook.
+  - name: Detalhe de evento (você consome)
+    description: >-
+      Endpoint exposto pelo Ente Privado. Opcional; enriquece um evento já
+      recebido (metadados de veículo, frame de contexto, endereço).
+  - name: Sensor nodes (você consome)
+    description: >-
+      Endpoints expostos pelo Ente Privado. Opcional; resolve o `sensorNodeId`
+      recebido nos eventos para localização/título do ponto de captura.
+
+# X-API-Key vale para todas as operações (nos dois sentidos). O servidor resolve
+# o(s) escopo(s) concedido(s) a partir da key apresentada; o escopo exigido por
+# cada endpoint está descrito na própria operação.
+security:
+  - ApiKeyAuth: []
+
+paths:
+  /image-analytics/events:
+    post:
+      tags: [Recebimento (você expõe)]
+      operationId: receivePlateBatch
+      summary: Recebe um batch de leituras de placa (webhook)
+      description: |
+        Recebe um **batch homogêneo** de eventos de placa publicado pelo Ente
+        Privado. Aceitação é **all-or-nothing**: valida o envelope inteiro e
+        responde `202 Accepted`, ou rejeita o batch com `4xx`.
+
+        **Escopo exigido:** `image-analytics:plate:write`. O `batchType` do
+        envelope DEVE ser coerente com o escopo concedido à key.
+
+        **Capacidade que o Ente Público DEVE garantir (§6.1):**
+        - Throughput mínimo por Ente Privado autenticado: **100 req/s sustentado**
+          e **300 req/s em pico**.
+        - Payload máximo: **1 MB** (`413` acima disso).
+        - **Idempotência em dupla camada:** deduplicar por `batchId` **e** por
+          `eventId`. Reentregas preservam ambos os IDs — reprocessar é seguro.
+
+        O processamento dos eventos individuais ocorre **após** o `202`; a
+        disponibilidade em `GET /image-analytics/{eventId}` é assíncrona e o
+        protocolo não prescreve a latência entre aceitação e disponibilidade.
+      parameters:
+        - $ref: '#/components/parameters/ApiVersionHeader'
+        - $ref: '#/components/parameters/RequestIdHeader'
+      requestBody:
+        required: true
+        description: >-
+          Envelope do batch. Máximo de 1 MB. `batchCount` DEVE ser igual a
+          `events.length`, entre 1 e 500.
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PlateBatchEnvelope'
+            example:
+              batchId: "0190f8a1-2b3c-7d4e-8f90-1a2b3c4d5e6f"
+              batchTime: "2026-05-08T14:00:00-03:00"
+              batchCount: 2
+              batchType: plate
+              events:
+                - eventId: "0190f8a1-2b3c-7d4e-8f90-aaaabbbbcccc"
+                  eventTime: "2026-05-08T14:00:00-03:00"
+                  sensorNodeId: "b3f1c2a4-5d6e-4789-9012-3456789abcde"
+                  partnerName: "Gabriel Tecnologia"
+                  latitude: -22.9528
+                  longitude: -43.2076
+                  evidenceUrl: "https://cdn.ente-privado.tld/crop.jpg?token=..."
+                  data:
+                    plate: "ABC1D23"
+                    confidence: 0.97
+                - eventId: "0190f8a1-2b3c-7d4e-8f90-ddddeeeeffff"
+                  eventTime: "2026-05-08T14:00:01-03:00"
+                  sensorNodeId: "b3f1c2a4-5d6e-4789-9012-3456789abcde"
+                  partnerName: "Gabriel Tecnologia"
+                  latitude: -22.9528
+                  longitude: -43.2076
+                  evidenceUrl: "https://cdn.ente-privado.tld/crop2.jpg?token=..."
+                  data:
+                    plate: "XYZ2A34"
+                    confidence: 0.91
+      responses:
+        '202':
+          description: >-
+            Batch aceito integralmente. O processamento individual ocorre de
+            forma assíncrona.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BatchAccepted'
+              example:
+                batchId: "0190f8a1-2b3c-7d4e-8f90-1a2b3c4d5e6f"
+                acceptedCount: 2
+        '400':
+          $ref: '#/components/responses/InvalidEnvelope'
+        '401':
+          $ref: '#/components/responses/InvalidApiKey'
+        '403':
+          $ref: '#/components/responses/InsufficientScope'
+        '409':
+          $ref: '#/components/responses/BatchAlreadyProcessed'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+
+  /image-analytics/{eventId}:
+    get:
+      tags: [Detalhe de evento (você consome)]
+      operationId: getEventDetail
+      summary: Consulta o detalhe enriquecido de um evento (opcional)
+      description: |
+        **Exposto pelo Ente Privado — aqui você é o cliente.** Enriquece um evento
+        já recebido no webhook, acrescentando (em relação ao envelope):
+        metadados de veículo em `data`, o objeto `contextEvidence` (frame de
+        contexto + bounding box) e o `address` completo.
+
+        **Escopo exigido:** `image-analytics:plate:read`.
+
+        As URLs de evidência (`evidenceUrl` e `contextEvidence.url`) são
+        **pré-assinadas** (TTL ≤ 5 min, single-use) — baixe prontamente.
+      parameters:
+        - $ref: '#/components/parameters/ApiVersionHeader'
+        - $ref: '#/components/parameters/RequestIdHeader'
+        - $ref: '#/components/parameters/ActorIdHeader'
+        - $ref: '#/components/parameters/CaseRefHeader'
+        - name: eventId
+          in: path
+          required: true
+          description: >-
+            `eventId` (UUID v7) recebido previamente em um evento do webhook.
+          schema:
+            type: string
+            format: uuid
+          example: "0190f8a1-2b3c-7d4e-8f90-aaaabbbbcccc"
+      responses:
+        '200':
+          description: Evento enriquecido.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlateEventDetail'
+              example:
+                eventId: "0190f8a1-2b3c-7d4e-8f90-aaaabbbbcccc"
+                eventTime: "2026-05-08T14:00:00-03:00"
+                sensorNodeId: "b3f1c2a4-5d6e-4789-9012-3456789abcde"
+                partnerName: "Gabriel Tecnologia"
+                latitude: -22.9528
+                longitude: -43.2076
+                batchType: plate
+                evidenceUrl: "https://cdn.ente-privado.tld/crop.jpg?token=..."
+                contextEvidence:
+                  url: "https://cdn.ente-privado.tld/context.jpg?token=..."
+                  detectionBoxX1: 812
+                  detectionBoxY1: 540
+                  detectionBoxX2: 1004
+                  detectionBoxY2: 631
+                address:
+                  streetAddress: "Avenida Presidente Vargas"
+                  number: "1000"
+                  neighborhood: "Centro"
+                  city: "Rio de Janeiro"
+                  ibgeCityCode: "3304557"
+                  state: "RJ"
+                  country: "BR"
+                data:
+                  plate: "ABC1D23"
+                  confidence: 0.97
+                  vehicleColor: "preto"
+                  vehicleType: "carro"
+                  vehicleBrand: "fiat"
+                  vehicleModel: "uno"
+                  vehicleManufactureYear: 2018
+                  vehicleModelYear: 2019
+        '401':
+          $ref: '#/components/responses/InvalidApiKey'
+        '403':
+          $ref: '#/components/responses/InsufficientScope'
+        '404':
+          description: |
+            Evento indisponível. Diferencie pelos dois `type`:
+            - `event-not-found` — `eventId` nunca existiu (ID inválido/grafia).
+            - `event-expired` — evento existiu mas foi removido pela política de
+              retenção do Ente Privado.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+              examples:
+                event-not-found:
+                  value:
+                    type: "https://protocolo-nacional.dev/problems/event-not-found"
+                    title: "Event not found"
+                    status: 404
+                    detail: "Nenhum evento corresponde ao eventId informado."
+                event-expired:
+                  value:
+                    type: "https://protocolo-nacional.dev/problems/event-expired"
+                    title: "Event expired"
+                    status: 404
+                    detail: "Evento removido pela política de retenção."
+        '429':
+          $ref: '#/components/responses/RateLimited'
+
+  /sensor-nodes:
+    get:
+      tags: [Sensor nodes (você consome)]
+      operationId: listSensorNodes
+      summary: Lista o manifesto de sensor nodes (opcional)
+      description: |
+        **Exposto pelo Ente Privado — aqui você é o cliente.** Pré-carregue o
+        manifesto e mantenha um índice local `sensorNodeId → nó` para resolver
+        eventos sem uma chamada por nó. Filtre por `capabilities=lpr` para os nós
+        que produzem placa.
+
+        **Escopo exigido:** `sensor-node:camera:read`. Paginação 1-indexed;
+        itere até `page == totalPages`.
+      parameters:
+        - $ref: '#/components/parameters/ApiVersionHeader'
+        - $ref: '#/components/parameters/RequestIdHeader'
+        - $ref: '#/components/parameters/ActorIdHeader'
+        - $ref: '#/components/parameters/CaseRefHeader'
+        - name: page
+          in: query
+          description: Número da página (1-indexed).
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: pageSize
+          in: query
+          description: Tamanho da página. Entes Privados DEVEM aceitar até 500.
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 500
+            default: 100
+        - name: nodeType
+          in: query
+          description: Filtro por tipo de nó. Na v1, apenas `camera`.
+          required: false
+          schema:
+            type: string
+            enum: [camera]
+        - name: capabilities
+          in: query
+          description: >-
+            Filtro por capability declarada pelo nó. Use `lpr` para nós que
+            produzem eventos de placa.
+          required: false
+          schema:
+            type: string
+            enum: [live, recorded, lpr, facial]
+        - name: city
+          in: query
+          description: Filtro por município (grafia oficial do IBGE).
+          required: false
+          schema:
+            type: string
+        - name: state
+          in: query
+          description: Filtro por UF (ISO 3166-2:BR, 2 letras).
+          required: false
+          schema:
+            type: string
+            pattern: '^[A-Z]{2}$'
+      responses:
+        '200':
+          description: Envelope paginado com itens enxutos.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SensorNodePage'
+              example:
+                items:
+                  - id: "b3f1c2a4-5d6e-4789-9012-3456789abcde"
+                    nodeType: camera
+                    title: "Av. Pres. Vargas, 1000 — Centro"
+                    latitude: -22.9035
+                    longitude: -43.1808
+                    address:
+                      streetAddress: "Avenida Presidente Vargas"
+                      number: "1000"
+                      neighborhood: "Centro"
+                      city: "Rio de Janeiro"
+                      ibgeCityCode: "3304557"
+                      state: "RJ"
+                      postalCode: "20071-004"
+                      country: "BR"
+                    capabilities: [live, recorded, lpr]
+                    partnerName: "Gabriel Tecnologia"
+                page: 1
+                pageSize: 500
+                total: 16500
+                totalPages: 33
+        '401':
+          $ref: '#/components/responses/InvalidApiKey'
+        '403':
+          $ref: '#/components/responses/InsufficientScope'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+
+  /sensor-nodes/{id}:
+    get:
+      tags: [Sensor nodes (você consome)]
+      operationId: getSensorNode
+      summary: Resolve um sensor node específico (opcional)
+      description: |
+        **Exposto pelo Ente Privado — aqui você é o cliente.** Resolve o
+        `sensorNodeId` recebido em um evento. Responde com
+        `Cache-Control: private, max-age=1800` — o nó muda raramente, então a
+        resposta pode ser reutilizada por 30 min.
+
+        **Escopo exigido:** `sensor-node:camera:read`.
+      parameters:
+        - $ref: '#/components/parameters/ApiVersionHeader'
+        - $ref: '#/components/parameters/RequestIdHeader'
+        - $ref: '#/components/parameters/ActorIdHeader'
+        - $ref: '#/components/parameters/CaseRefHeader'
+        - name: id
+          in: path
+          required: true
+          description: '`id` do sensor node (= `sensorNodeId` recebido no evento).'
+          schema:
+            type: string
+            format: uuid
+          example: "b3f1c2a4-5d6e-4789-9012-3456789abcde"
+      responses:
+        '200':
+          description: Detalhe do sensor node (mesmo conjunto de campos da listagem).
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+            Cache-Control:
+              description: Diretiva de cache. Valor normativo `private, max-age=1800`.
+              schema:
+                type: string
+                example: "private, max-age=1800"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SensorNode'
+              example:
+                id: "b3f1c2a4-5d6e-4789-9012-3456789abcde"
+                nodeType: camera
+                title: "Av. Pres. Vargas, 1000 — Centro"
+                latitude: -22.9035
+                longitude: -43.1808
+                address:
+                  streetAddress: "Avenida Presidente Vargas"
+                  number: "1000"
+                  neighborhood: "Centro"
+                  city: "Rio de Janeiro"
+                  ibgeCityCode: "3304557"
+                  state: "RJ"
+                  postalCode: "20071-004"
+                  country: "BR"
+                capabilities: [live, recorded, lpr]
+                partnerName: "Gabriel Tecnologia"
+        '401':
+          $ref: '#/components/responses/InvalidApiKey'
+        '403':
+          $ref: '#/components/responses/InsufficientScope'
+        '404':
+          description: '`{id}` não corresponde a nenhum sensor node.'
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+              example:
+                type: "https://protocolo-nacional.dev/problems/sensor-node-not-found"
+                title: "Sensor node not found"
+                status: 404
+                detail: "Nenhum sensor node corresponde ao id informado."
+        '429':
+          $ref: '#/components/responses/RateLimited'
+
+components:
+  securitySchemes:
+    ApiKeyAuth:
+      type: apiKey
+      in: header
+      name: X-API-Key
+      description: |
+        API key opaca de longa duração, apresentada em `X-API-Key` sobre TLS.
+        NÃO DEVE trafegar em URL nem aparecer em logs (registre no máximo um
+        derivado — prefixo/hash). Emitida pela parte que expõe o endpoint:
+        - No webhook `POST /image-analytics/events`, a key é emitida **por você
+          (Ente Público)** e entregue ao Ente Privado.
+        - Nos endpoints de detalhe e sensor nodes, a key é emitida **pelo Ente
+          Privado** e apresentada por você.
+
+  parameters:
+    ApiVersionHeader:
+      name: X-API-Version
+      in: header
+      required: true
+      description: >-
+        Versão do protocolo. Transportada no header, nunca no path. Valor
+        corrente `1`.
+      schema:
+        type: string
+        enum: ["1"]
+        default: "1"
+    RequestIdHeader:
+      name: X-Request-Id
+      in: header
+      required: false
+      description: >-
+        Identificador da requisição (§3.5). Opcional. Ausente ou fora do formato,
+        o servidor gera um e o devolve no header de resposta `X-Request-Id`. Cada
+        tentativa de entrega do webhook, inclusive retry, leva um valor novo.
+      schema:
+        type: string
+        pattern: '^[A-Za-z0-9._:-]{1,128}$'
+      example: "0192f8a1-0c11-7a2b-9d3e-4f5a6b7c8d9e"
+    ActorIdHeader:
+      name: X-Actor-Id
+      in: header
+      required: false
+      description: >-
+        Pseudônimo opaco da pessoa (`user:`) ou do serviço (`service:`) por trás
+        da requisição (§3.5). Opcional. Não pode conter dado pessoal direto. O
+        Ente Privado registra o valor e não autoriza com base nele.
+      schema:
+        type: string
+        pattern: '^[A-Za-z0-9._:-]{1,128}$'
+      example: "user:7f3a91c2"
+    CaseRefHeader:
+      name: X-Case-Ref
+      in: header
+      required: false
+      description: >-
+        Referência opaca da ocorrência, protocolo ou justificativa do acesso
+        (§3.5). Opcional. Não pode conter dado pessoal direto.
+      schema:
+        type: string
+        pattern: '^[A-Za-z0-9._:-]{1,128}$'
+      example: "BO-2026-004512"
+
+  headers:
+    RequestId:
+      description: >-
+        Identificador da requisição: o valor enviado pelo cliente ou, na
+        ausência, o gerado pelo servidor (§3.5). Presente em toda resposta.
+      schema:
+        type: string
+      example: "0192f8a1-0c11-7a2b-9d3e-4f5a6b7c8d9e"
+
+  responses:
+    InvalidEnvelope:
+      description: >-
+        Envelope malformado, campos ausentes, `batchCount` ≠ `events.length`,
+        cardinalidade fora de 1..500 ou mistura de tipos.
+      headers:
+        X-Request-Id:
+          $ref: '#/components/headers/RequestId'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
+          example:
+            type: "https://protocolo-nacional.dev/problems/invalid_envelope"
+            title: "Invalid envelope"
+            status: 400
+            detail: "batchCount (2) difere de events.length (3)."
+    InvalidApiKey:
+      description: '`X-API-Key` ausente, desconhecida, inválida ou revogada.'
+      headers:
+        X-Request-Id:
+          $ref: '#/components/headers/RequestId'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
+          example:
+            type: "https://protocolo-nacional.dev/problems/invalid_api_key"
+            title: "Invalid API key"
+            status: 401
+            detail: "Credencial ausente ou inválida."
+    InsufficientScope:
+      description: >-
+        Key válida, mas sem o escopo exigido pelo endpoint (no webhook, escopo de
+        escrita coerente com o `batchType`).
+      headers:
+        X-Request-Id:
+          $ref: '#/components/headers/RequestId'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
+          example:
+            type: "https://protocolo-nacional.dev/problems/insufficient_scope"
+            title: "Insufficient scope"
+            status: 403
+            detail: "Required scope: image-analytics:plate:write"
+    BatchAlreadyProcessed:
+      description: '`batchId` já recebido e processado (idempotência).'
+      headers:
+        X-Request-Id:
+          $ref: '#/components/headers/RequestId'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
+          example:
+            type: "https://protocolo-nacional.dev/problems/batch_already_processed"
+            title: "Batch already processed"
+            status: 409
+            detail: "batchId já processado anteriormente."
+    PayloadTooLarge:
+      description: Payload excede 1 MB.
+      headers:
+        X-Request-Id:
+          $ref: '#/components/headers/RequestId'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
+          example:
+            type: "https://protocolo-nacional.dev/problems/payload_too_large"
+            title: "Payload too large"
+            status: 413
+            detail: "O payload excede o limite de 1 MB."
+    RateLimited:
+      description: >-
+        Limite de requisições excedido. O header `Retry-After` indica os segundos
+        até a liberação.
+      headers:
+        X-Request-Id:
+          $ref: '#/components/headers/RequestId'
+        Retry-After:
+          description: Segundos até o cliente poder tentar novamente.
+          schema:
+            type: integer
+          example: 30
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetails'
+          example:
+            type: "https://protocolo-nacional.dev/problems/rate_limited"
+            title: "Rate limited"
+            status: 429
+            detail: "Limite de requisições excedido."
+
+  schemas:
+    PlateBatchEnvelope:
+      type: object
+      description: Envelope de um batch homogêneo de eventos de placa.
+      required: [batchId, batchTime, batchCount, batchType, events]
+      properties:
+        batchId:
+          type: string
+          format: uuid
+          description: >-
+            UUID v7. Identificador único e estável do batch. Chave de
+            idempotência — reentregas DEVEM preservá-lo.
+          example: "0190f8a1-2b3c-7d4e-8f90-1a2b3c4d5e6f"
+        batchTime:
+          type: string
+          format: date-time
+          description: Instante de publicação do batch, ISO 8601 com timezone explícito.
+          example: "2026-05-08T14:00:00-03:00"
+        batchCount:
+          type: integer
+          minimum: 1
+          maximum: 500
+          description: Número de eventos em `events`. DEVE ser igual a `events.length`.
+          example: 2
+        batchType:
+          type: string
+          enum: [plate]
+          description: >-
+            Tipo único dos eventos do batch. Neste guia sempre `plate`. Batches
+            são homogêneos — misturar tipos é violação.
+        events:
+          type: array
+          minItems: 1
+          maxItems: 500
+          description: Lista de eventos de placa (cardinalidade 1..500).
+          items:
+            $ref: '#/components/schemas/PlateEvent'
+      example:
+        batchId: "0190f8a1-2b3c-7d4e-8f90-1a2b3c4d5e6f"
+        batchTime: "2026-05-08T14:00:00-03:00"
+        batchCount: 1
+        batchType: plate
+        events:
+          - eventId: "0190f8a1-2b3c-7d4e-8f90-aaaabbbbcccc"
+            eventTime: "2026-05-08T14:00:00-03:00"
+            sensorNodeId: "b3f1c2a4-5d6e-4789-9012-3456789abcde"
+            partnerName: "Gabriel Tecnologia"
+            latitude: -22.9528
+            longitude: -43.2076
+            evidenceUrl: "https://cdn.ente-privado.tld/crop.jpg?token=..."
+            data:
+              plate: "ABC1D23"
+              confidence: 0.97
+
+    PlateEvent:
+      type: object
+      description: Evento individual de leitura de placa (como chega no webhook).
+      required:
+        [eventId, eventTime, sensorNodeId, partnerName, latitude, longitude, evidenceUrl, data]
+      properties:
+        eventId:
+          type: string
+          format: uuid
+          description: >-
+            UUID v7. Identificador único e estável do evento. Chave de
+            idempotência — deduplicar por ele.
+          example: "0190f8a1-2b3c-7d4e-8f90-aaaabbbbcccc"
+        eventTime:
+          type: string
+          format: date-time
+          description: Instante da detecção, ISO 8601 com timezone explícito.
+          example: "2026-05-08T14:00:00-03:00"
+        sensorNodeId:
+          type: string
+          format: uuid
+          description: >-
+            Nó que originou o evento (mesma referência do manifesto §4).
+            Resolvível via `GET /sensor-nodes/{id}`.
+          example: "b3f1c2a4-5d6e-4789-9012-3456789abcde"
+        partnerName:
+          type: string
+          description: >-
+            Nome do Ente Privado de origem. O Ente Público DEVE **persistir** este
+            campo — é a base para atribuir a contrapartida (Eixo 5) à rede de
+            origem.
+          example: "Gabriel Tecnologia"
+        latitude:
+          type: number
+          format: double
+          minimum: -90
+          maximum: 90
+          description: WGS84 do nó (propriedade estável do sensor).
+          example: -22.9528
+        longitude:
+          type: number
+          format: double
+          minimum: -180
+          maximum: 180
+          description: WGS84 do nó.
+          example: -43.2076
+        evidenceUrl:
+          type: string
+          format: uri
+          description: >-
+            Crop da placa em alta resolução, pré-assinado (TTL ≤ 5 min,
+            single-use). Baixe prontamente se for guardar a evidência.
+          example: "https://cdn.ente-privado.tld/crop.jpg?token=..."
+        data:
+          $ref: '#/components/schemas/PlateData'
+
+    PlateData:
+      type: object
+      description: >-
+        Conteúdo de `data` no primeiro envio (webhook) — apenas o essencial à
+        triagem. Metadados de veículo só vêm no detalhe (§6.4).
+      required: [plate, confidence]
+      properties:
+        plate:
+          type: string
+          description: Placa reconhecida (alfanumérica, sem máscara).
+          pattern: '^[A-Z]{3}[0-9][0-9A-Z][0-9]{2}$'
+          example: "ABC1D23"
+        confidence:
+          type: number
+          format: float
+          minimum: 0
+          maximum: 1
+          description: Confiança da OCR (0.0 – 1.0).
+          example: 0.97
+
+    PlateDataDetail:
+      description: >-
+        Conteúdo de `data` no endpoint de detalhe — acrescenta os metadados de
+        veículo (todos opcionais; nem sempre o OCR os infere).
+      allOf:
+        - $ref: '#/components/schemas/PlateData'
+        - type: object
+          properties:
+            vehicleColor:
+              type: string
+              description: Cor predominante do veículo (texto livre).
+              example: "preto"
+            vehicleType:
+              type: string
+              description: 'Tipo do veículo (ex.: `carro`, `moto`, `caminhão`).'
+              example: "carro"
+            vehicleBrand:
+              type: string
+              description: Marca/fabricante.
+              example: "fiat"
+            vehicleModel:
+              type: string
+              description: Modelo.
+              example: "uno"
+            vehicleManufactureYear:
+              type: integer
+              description: Ano de fabricação (4 dígitos).
+              example: 2018
+            vehicleModelYear:
+              type: integer
+              description: Ano modelo (4 dígitos).
+              example: 2019
+
+    PlateEventDetail:
+      type: object
+      description: >-
+        Evento enriquecido retornado por `GET /image-analytics/{eventId}`. Soma,
+        ao envelope, `contextEvidence`, `address` e os metadados de veículo em
+        `data` (campos exclusivos do detalhe).
+      required:
+        [eventId, eventTime, sensorNodeId, partnerName, latitude, longitude, batchType, evidenceUrl, data]
+      properties:
+        eventId:
+          type: string
+          format: uuid
+          example: "0190f8a1-2b3c-7d4e-8f90-aaaabbbbcccc"
+        eventTime:
+          type: string
+          format: date-time
+          example: "2026-05-08T14:00:00-03:00"
+        sensorNodeId:
+          type: string
+          format: uuid
+          example: "b3f1c2a4-5d6e-4789-9012-3456789abcde"
+        partnerName:
+          type: string
+          example: "Gabriel Tecnologia"
+        latitude:
+          type: number
+          format: double
+          example: -22.9528
+        longitude:
+          type: number
+          format: double
+          example: -43.2076
+        batchType:
+          type: string
+          enum: [plate]
+          description: Tipo do `data`, herdado do batch original.
+        evidenceUrl:
+          type: string
+          format: uri
+          description: Crop em alta resolução, pré-assinado (TTL ≤ 5 min, single-use).
+          example: "https://cdn.ente-privado.tld/crop.jpg?token=..."
+        contextEvidence:
+          $ref: '#/components/schemas/ContextEvidence'
+        address:
+          $ref: '#/components/schemas/Address'
+        data:
+          $ref: '#/components/schemas/PlateDataDetail'
+
+    ContextEvidence:
+      type: object
+      description: >-
+        Frame mais aberto da cena + a localização da detecção nele. Objeto
+        **opcional**, mas **íntegro quando presente** (ausente por completo, ou
+        todos os campos). Coordenadas em pixels absolutos (estilo Pascal VOC)
+        dentro de `url`; as dimensões da imagem saem da própria `url`.
+      required: [url, detectionBoxX1, detectionBoxY1, detectionBoxX2, detectionBoxY2]
+      properties:
+        url:
+          type: string
+          format: uri
+          description: Frame mais aberto da cena, pré-assinado (TTL ≤ 5 min, single-use).
+          example: "https://cdn.ente-privado.tld/context.jpg?token=..."
+        detectionBoxX1:
+          type: integer
+          description: X do canto superior-esquerdo da detecção, em pixels.
+          example: 812
+        detectionBoxY1:
+          type: integer
+          description: Y do canto superior-esquerdo da detecção, em pixels.
+          example: 540
+        detectionBoxX2:
+          type: integer
+          description: X do canto inferior-direito da detecção, em pixels.
+          example: 1004
+        detectionBoxY2:
+          type: integer
+          description: Y do canto inferior-direito da detecção, em pixels.
+          example: 631
+
+    Address:
+      type: object
+      description: Endereço estruturado (§4.4). Cada campo carrega um e apenas um dado.
+      required: [streetAddress, neighborhood, city, ibgeCityCode, state, country]
+      properties:
+        streetAddress:
+          type: string
+          description: Logradouro (avenida, rua, alameda). NÃO DEVE conter o número.
+          example: "Avenida Presidente Vargas"
+        number:
+          type: string
+          description: Número do imóvel ou referência. String para tolerar `s/n`, `100A`.
+          example: "1000"
+        complement:
+          type: string
+          description: Complemento ou referência adicional.
+          example: "esquina com Rua Uruguaiana"
+        neighborhood:
+          type: string
+          description: Bairro.
+          example: "Centro"
+        city:
+          type: string
+          description: Município por extenso, conforme grafia oficial do IBGE.
+          example: "Rio de Janeiro"
+        ibgeCityCode:
+          type: string
+          pattern: '^[0-9]{7}$'
+          description: Código IBGE do município — string de 7 dígitos.
+          example: "3304557"
+        state:
+          type: string
+          pattern: '^[A-Z]{2}$'
+          description: UF em sigla de 2 letras (ISO 3166-2:BR).
+          example: "RJ"
+        postalCode:
+          type: string
+          pattern: '^[0-9]{5}-[0-9]{3}$'
+          description: CEP no formato `NNNNN-NNN`.
+          example: "20071-004"
+        country:
+          type: string
+          pattern: '^[A-Z]{2}$'
+          default: "BR"
+          description: País em ISO 3166-1 alpha-2.
+          example: "BR"
+
+    SensorNode:
+      type: object
+      description: Item do manifesto de sensor nodes (listagem e detalhe usam o mesmo conjunto).
+      required: [id, nodeType, title, latitude, longitude, address, capabilities, partnerName]
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Identificador estável do nó (= `sensorNodeId` dos eventos).
+          example: "b3f1c2a4-5d6e-4789-9012-3456789abcde"
+        nodeType:
+          type: string
+          enum: [camera]
+          description: Tipo do nó. Na v1, apenas `camera`.
+        title:
+          type: string
+          description: Nome de exibição.
+          example: "Av. Pres. Vargas, 1000 — Centro"
+        latitude:
+          type: number
+          format: double
+          example: -22.9035
+        longitude:
+          type: number
+          format: double
+          example: -43.1808
+        address:
+          $ref: '#/components/schemas/Address'
+        capabilities:
+          type: array
+          description: Subset das capabilities declaradas pelo nó.
+          items:
+            type: string
+            enum: [live, recorded, lpr, facial]
+          example: [live, recorded, lpr]
+        partnerName:
+          type: string
+          description: Nome do parceiro (Ente Privado) que opera o nó.
+          example: "Gabriel Tecnologia"
+
+    SensorNodePage:
+      type: object
+      description: Envelope paginado de `GET /sensor-nodes`.
+      required: [items, page, pageSize, total, totalPages]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/SensorNode'
+        page:
+          type: integer
+          example: 1
+        pageSize:
+          type: integer
+          example: 500
+        total:
+          type: integer
+          example: 16500
+        totalPages:
+          type: integer
+          example: 33
+
+    BatchAccepted:
+      type: object
+      description: Resposta mínima de aceitação do batch.
+      required: [batchId, acceptedCount]
+      properties:
+        batchId:
+          type: string
+          format: uuid
+          example: "0190f8a1-2b3c-7d4e-8f90-1a2b3c4d5e6f"
+        acceptedCount:
+          type: integer
+          description: >-
+            Número de eventos aceitos. Pelo all-or-nothing, é o total de eventos
+            do envelope.
+          example: 2
+
+    ProblemDetails:
+      type: object
+      description: >-
+        Formato canônico de erro (RFC 7807). `type` sempre sob
+        `https://protocolo-nacional.dev/problems/`.
+      properties:
+        type:
+          type: string
+          format: uri
+          description: URI que identifica o tipo do problema.
+          example: "https://protocolo-nacional.dev/problems/invalid_envelope"
+        title:
+          type: string
+          description: Resumo legível e estável do tipo do problema.
+          example: "Invalid envelope"
+        status:
+          type: integer
+          description: Código HTTP, repetido para conveniência.
+          example: 400
+        detail:
+          type: string
+          description: Explicação específica desta ocorrência.
+          example: "batchCount (2) difere de events.length (3)."
+        instance:
+          type: string
+          format: uri
+          description: >-
+            URI que identifica a ocorrência específica (opcional). Recomendado
+            carregar o `X-Request-Id` no formato `urn:request:<valor>` (§1.4).

@@ -1,0 +1,77 @@
+---
+title: Entes Público e Privado e os sentidos do fluxo
+sidebar_label: Entes e fluxos
+description: Os dois papéis do PABIP, quem expõe cada endpoint, quem emite cada API key e como uma leitura de placa percorre o protocolo.
+normative: false
+---
+
+Todo o PABIP gira em torno de duas partes. Esta página explica [quem é cada uma](#os-dois-entes), [quem expõe e quem consome cada endpoint](#quem-expõe-e-quem-consome) e [quem emite as credenciais](#quem-emite-a-api-key) em cada sentido, e termina com [um exemplo ponta a ponta](#exemplo-de-ponta-a-ponta-uma-leitura-de-placa).
+
+## Os dois entes
+
+As definições abaixo resumem o [Glossário](/especificacao/rascunho/base/glossario#sec-1-2):
+
+- **Ente Privado** — organização privada que opera a captação urbana (câmeras e sensores), produz e disponibiliza os dados e recebe a contrapartida. Expõe os endpoints de consumo.
+- **Ente Público** — autoridade pública (prefeitura, polícia, guarda) que consome os dados, atua operacionalmente e devolve a contrapartida. Expõe o endpoint de recebimento de eventos.
+
+Os papéis são complementares e não se sobrepõem: o Ente Privado **detecta**, o Ente Público **identifica e age** (veja [Detecção e identificação](/docs/sobre/deteccao-e-identificacao)).
+
+## Quem expõe e quem consome
+
+Cada fluxo tem um lado que **expõe** o endpoint (o servidor) e um lado que **origina** a requisição (o cliente). A tabela resume os fluxos da versão atual e remete à seção dona de cada um:
+
+| Fluxo | Sentido | Quem expõe | Escopo | Norma |
+| --- | --- | --- | --- | --- |
+| Listar e detalhar sensor nodes | Público → Privado | Ente Privado | `sensor-node:camera:read` | [§4](/especificacao/rascunho/eixo-2/endpoints#sec-4) |
+| Abrir sessão de vídeo e consultar o catálogo | Público → Privado | Ente Privado | `video:live:read`, `video:recorded:read` | [§5.2](/especificacao/rascunho/eixo-3/sessao-de-playback#sec-5-2), [§5.3](/especificacao/rascunho/eixo-3/catalogo#sec-5-3) |
+| Publicar batches de detecções | Privado → Público | Ente Público | `image-analytics:plate:write`, `image-analytics:face:write` | [§6.1](/especificacao/rascunho/eixo-4/transporte#sec-6-1) |
+| Consultar o detalhe de um evento | Público → Privado | Ente Privado | `image-analytics:plate:read`, `image-analytics:face:read` | [§6.5](/especificacao/rascunho/eixo-4/detalhe-do-evento#sec-6-5) |
+| Devolver a contrapartida | Público → Privado | Ente Privado | `feedback:write` | [§3.4](/especificacao/rascunho/eixo-1/escopos#sec-3-4), [§7](/especificacao/rascunho/eixo-5/contrapartida#sec-7) |
+
+Os escopos seguem o padrão `eixo:recurso:ação` e ficam vinculados à key no servidor; a key em si não carrega escopos ([§3.4](/especificacao/rascunho/eixo-1/escopos#sec-3-4)).
+
+## Quem emite a API key
+
+A regra é simples: **quem expõe o endpoint emite a key**, e quem origina a requisição a recebe por canal seguro ([§3.1](/especificacao/rascunho/eixo-1/modelo-unico#sec-3-1)). Na prática:
+
+- **No consumo** (Ente Público → Ente Privado), a emissão de credenciais é prerrogativa do Ente Privado; o Ente Público nunca auto-provisiona acesso ([§3.2](/especificacao/rascunho/eixo-1/consumo#sec-3-2)).
+- **Na publicação** (Ente Privado → Ente Público), a key é emitida pelo Ente Público, e entes privados nunca auto-provisionam ([§3.3](/especificacao/rascunho/eixo-1/publicacao#sec-3-3)).
+
+Em cada sentido, quem emite a key também coordena a rotação, com janela de sobreposição entre a key antiga e a nova ([§3.1](/especificacao/rascunho/eixo-1/modelo-unico#sec-3-1)). Não há endpoint de login nem de refresh: a key é provisionada fora do protocolo e usada diretamente.
+
+## Exemplo de ponta a ponta: uma leitura de placa
+
+O diagrama mostra o caminho de uma leitura de placa, da câmera até a contrapartida. Ele é ilustrativo; os detalhes de cada etapa estão nas seções linkadas acima.
+
+```mermaid
+sequenceDiagram
+  participant PRIV as Ente Privado
+  participant PUB as Ente Público
+  PRIV->>PUB: POST /image-analytics/events (batch de placas, X-API-Key emitida pelo Ente Público)
+  PUB-->>PRIV: 202 Accepted (batchId, acceptedCount)
+  Note over PUB: Cruza com bases próprias, identifica e decide se age
+  PUB->>PRIV: GET /image-analytics/{eventId} (X-API-Key emitida pelo Ente Privado)
+  PRIV-->>PUB: Detalhe do evento com evidências por URL pré-assinada
+  PUB->>PRIV: GET /sensor-nodes/{id} (onde fica o nó, quem o opera)
+  PRIV-->>PUB: Sensor node com endereço e partnerName
+  Note over PUB,PRIV: Periodicamente, a contrapartida agregada volta ao Ente Privado
+```
+
+Descrição do diagrama: o Ente Privado publica um batch de placas no Ente Público, que responde 202. O Ente Público cruza com suas bases e decide se age; se precisar, consulta o detalhe do evento e o sensor node no Ente Privado. Periodicamente, o Ente Público devolve a contrapartida agregada.
+
+Os passos de consulta são opcionais. A aceitação do batch é tudo ou nada, e o processamento dos eventos acontece depois da resposta ([§6.1](/especificacao/rascunho/eixo-4/transporte#sec-6-1)).
+
+:::note
+Esta página é **informativa** e não cria obrigações. Cada afirmação remete à seção dona na [Especificação](/especificacao/rascunho/).
+:::
+
+## Próximos passos
+
+<Cards>
+  <Card title="Detecção e identificação" icon="scan" href="/docs/sobre/deteccao-e-identificacao">
+    A separação estrutural entre o que o privado faz e o que o público faz.
+  </Card>
+  <Card title="Por onde começar" icon="arrow" href="/docs/implementar/por-onde-comecar">
+    O caminho de implementação para o seu papel.
+  </Card>
+</Cards>

@@ -1,0 +1,663 @@
+/*
+ * Componentes de conteúdo no estilo do MCP (subetapa 2.3; doc 01 §3; doc 03 §4.3).
+ * Só var(--color-*), var(--ifm-*), var(--pabip-*), tamanhos e espaços dos tokens.
+ * check-contrast falha se houver hex/rgb/hsl aqui; as cores vêm de brand.css
+ * (--pabip-btn-*, --pabip-card-*, --pabip-step-*, --pabip-badge-*, --pabip-callout-*,
+ * --pabip-code-tab-*, --pabip-accordion-*), onde os pares são verificados.
+ */
+
+.pabip-icon {
+  flex: none;
+  vertical-align: middle;
+}
+
+/* ---------- Cards (cards de saída do MCP) ---------- */
+
+.pabip-cards {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-4);
+  margin: var(--space-6) 0;
+}
+
+@media (min-width: 640px) {
+  .pabip-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1280px) {
+  .pabip-cards--3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.markdown a.pabip-card,
+a.pabip-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border: 1px solid var(--pabip-card-border);
+  border-radius: var(--radius-md);
+  background-color: var(--pabip-card-bg);
+  color: var(--pabip-card-text);
+  text-decoration: none;
+  transition: border-color 150ms ease;
+}
+
+a.pabip-card:hover {
+  border-color: var(--pabip-card-border-hover);
+  text-decoration: none;
+}
+
+a.pabip-card:focus-visible {
+  outline: 2px solid var(--pabip-focus-ring);
+  outline-offset: 2px;
+  border-color: var(--pabip-card-border-hover);
+}
+
+.pabip-card__icon {
+  color: var(--pabip-card-icon);
+}
+
+.pabip-card__title {
+  color: var(--pabip-card-title);
+  font-family: var(--font-display);
+  font-weight: var(--font-weight-bold);
+  font-size: var(--font-size-base);
+  line-height: var(--line-height-base);
+}
+
+.pabip-card__body {
+  color: var(--pabip-card-text);
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-sm);
+}
+
+/* ---------- Steps (lista numerada com linha conectora) ---------- */
+
+.pabip-steps {
+  counter-reset: pabip-step;
+  list-style: none;
+  margin: var(--space-6) 0;
+  padding: 0;
+}
+
+.pabip-step {
+  counter-increment: pabip-step;
+  position: relative;
+  padding: 0 0 var(--space-6) calc(2rem + var(--space-4));
+  margin: 0;
+}
+
+.pabip-step::before {
+  content: counter(pabip-step);
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 2rem;
+  height: 2rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--pabip-divider-color);
+  border-radius: 50%;
+  background-color: var(--pabip-step-bg);
+  color: var(--pabip-step-fg);
+  font-family: var(--font-display);
+  font-weight: var(--font-weight-bold);
+  font-size: var(--font-size-sm);
+}
+
+/* Linha conectora entre os números. */
+.pabip-step:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  left: calc(1rem - 0.5px);
+  top: calc(2rem + var(--space-1));
+  bottom: var(--space-1);
+  border-left: 1px solid var(--pabip-divider-color);
+}
+
+.pabip-step:last-child {
+  padding-bottom: 0;
+}
+
+.pabip-step__title {
+  margin: 0.25rem 0 var(--space-2);
+  font-family: var(--font-display);
+  font-weight: var(--font-weight-bold);
+  color: var(--ifm-heading-color);
+}
+
+.pabip-step__body > :last-child {
+  margin-bottom: 0;
+}
+
+/* ---------- Badge Normativo / Informativo + linha do eyebrow ---------- */
+
+.pabip-doc-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0 0 var(--space-2);
+}
+
+.pabip-doc-meta .pabip-eyebrow {
+  margin: 0;
+}
+
+.pabip-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 var(--space-2);
+  border: 1px solid currentColor;
+  border-radius: var(--radius-sm);
+  font-family: var(--font-display);
+  font-weight: var(--font-weight-bold);
+  font-size: var(--font-size-xs);
+  line-height: 1.5rem;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.pabip-badge--normativo {
+  background-color: var(--pabip-badge-normativo-bg);
+  color: var(--pabip-badge-normativo-fg);
+}
+
+.pabip-badge--informativo {
+  background-color: var(--pabip-badge-informativo-bg);
+  color: var(--pabip-badge-informativo-fg);
+}
+
+/* Fase 6: badge de versão da Especificação ("Versão: v0.4 · Atual"), com o par já
+   verificado do badge informativo (o secundário do Infima falhava contraste no escuro). */
+.theme-doc-version-badge.badge {
+  background-color: var(--pabip-badge-informativo-bg);
+  color: var(--pabip-badge-informativo-fg);
+  border: 1px solid currentColor;
+}
+
+/* ---------- Callouts (admonitions note/tip/info/warning/danger) ---------- */
+
+.theme-admonition.alert {
+  --ifm-alert-background-color: var(--pabip-callout-bg);
+  --ifm-alert-foreground-color: var(--pabip-callout-fg);
+  --ifm-alert-border-width: 1px;
+  --ifm-alert-border-left-width: 4px;
+  --ifm-alert-border-radius: var(--radius-md);
+  --ifm-alert-padding-vertical: var(--space-4);
+  --ifm-alert-padding-horizontal: var(--space-4);
+  border: 1px solid var(--pabip-divider-color);
+  border-left: 4px solid var(--pabip-callout-border, var(--pabip-divider-color));
+  box-shadow: none;
+  background-color: var(--pabip-callout-bg);
+  color: var(--pabip-callout-fg);
+}
+
+.theme-admonition-note.alert { --pabip-callout-border: var(--pabip-callout-note-border); }
+.theme-admonition-tip.alert { --pabip-callout-border: var(--pabip-callout-tip-border); }
+.theme-admonition-info.alert { --pabip-callout-border: var(--pabip-callout-info-border); }
+/* Âmbar só como borda (nunca texto); borda a 2,77:1 do branco: exceção registrada. */
+.theme-admonition-warning.alert,
+.theme-admonition-caution.alert { --pabip-callout-border: var(--pabip-callout-warning-border); }
+.theme-admonition-danger.alert { --pabip-callout-border: var(--pabip-callout-danger-border); }
+
+.theme-admonition [class*='admonitionHeading'] {
+  color: var(--pabip-callout-fg);
+  font-family: var(--font-display);
+  font-weight: var(--font-weight-bold);
+  font-size: var(--font-size-sm);
+  text-transform: none;
+}
+
+.theme-admonition [class*='admonitionIcon'] svg {
+  fill: var(--pabip-callout-icon);
+}
+
+.theme-admonition a {
+  color: var(--ifm-link-color);
+}
+
+/* ---------- Botões (P-6 provisório) ---------- */
+
+.pabip-button-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin: var(--space-6) 0;
+}
+
+.markdown a.pabip-button,
+a.pabip-button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 2.75rem;
+  padding: 0 var(--space-4);
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  font-family: var(--font-display);
+  font-weight: var(--font-weight-bold);
+  font-size: var(--font-size-sm);
+  text-decoration: none;
+}
+
+a.pabip-button--primary {
+  background-color: var(--pabip-btn-primary-bg);
+  border-color: var(--pabip-btn-primary-bg);
+  color: var(--pabip-btn-primary-fg);
+}
+
+a.pabip-button--secondary {
+  background-color: transparent;
+  border-color: var(--pabip-btn-secondary-fg);
+  color: var(--pabip-btn-secondary-fg);
+}
+
+a.pabip-button:hover {
+  text-decoration: underline;
+}
+
+a.pabip-button--primary:hover {
+  color: var(--pabip-btn-primary-fg);
+}
+
+a.pabip-button--secondary:hover {
+  color: var(--pabip-btn-secondary-fg);
+}
+
+/* ---------- Code groups (Tabs groupId="lang" sobre o bloco) ---------- */
+
+.pabip-code-group {
+  margin: var(--space-6) 0;
+  border: 1px solid var(--pabip-divider-color);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.pabip-code-group .tabs-container {
+  margin: 0;
+}
+
+.pabip-code-group .tabs {
+  gap: 0;
+  padding: 0 var(--space-2);
+  background-color: var(--pabip-code-tab-bg);
+  border-bottom: 1px solid var(--pabip-divider-color);
+}
+
+.pabip-code-group .tabs__item {
+  padding: var(--space-2) var(--space-3);
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  color: var(--pabip-code-tab-fg);
+  font-family: var(--font-display);
+  font-weight: var(--font-weight-bold);
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-sm);
+}
+
+.pabip-code-group .tabs__item:hover {
+  background-color: transparent;
+  color: var(--pabip-code-tab-active-fg);
+}
+
+.pabip-code-group .tabs__item--active {
+  color: var(--pabip-code-tab-active-fg);
+  border-bottom-color: var(--pabip-code-tab-indicator);
+}
+
+.pabip-code-group .tabs__item:focus-visible {
+  outline-offset: -2px;
+}
+
+.pabip-code-group [role='tabpanel'] {
+  margin: 0;
+}
+
+.pabip-code-group .theme-code-block {
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.pabip-code-group pre {
+  border: 0;
+  border-radius: 0;
+}
+
+/* Título de arquivo (title=) e botão copiar nativos: mesma linguagem compacta. */
+.theme-code-block [class*='codeBlockTitle'] {
+  font-family: var(--font-mono);
+  font-size: var(--font-size-sm);
+  border-bottom: 1px solid var(--pabip-divider-color);
+}
+
+.theme-code-block button[class*='copyButton'] {
+  color: var(--ifm-font-color-base);
+  border-color: var(--pabip-divider-color);
+}
+
+/* ---------- Accordion (details/summary) ---------- */
+
+.pabip-accordion-group {
+  margin: var(--space-6) 0;
+  border-top: 1px solid var(--pabip-divider-color);
+}
+
+.pabip-accordion {
+  border-bottom: 1px solid var(--pabip-divider-color);
+  color: var(--pabip-accordion-fg);
+}
+
+.pabip-accordion:not(.pabip-accordion-group > .pabip-accordion) {
+  border: 1px solid var(--pabip-divider-color);
+  border-radius: var(--radius-md);
+  margin: var(--space-4) 0;
+}
+
+.pabip-accordion__summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 2.75rem;
+  padding: var(--space-2) var(--space-3);
+  cursor: pointer;
+  list-style: none;
+  font-family: var(--font-display);
+  font-weight: var(--font-weight-bold);
+  color: var(--pabip-accordion-fg);
+}
+
+.pabip-accordion__summary::-webkit-details-marker {
+  display: none;
+}
+
+.pabip-accordion__chevron {
+  color: var(--pabip-accordion-icon);
+  transition: transform 150ms ease;
+}
+
+.pabip-accordion[open] > .pabip-accordion__summary .pabip-accordion__chevron {
+  transform: rotate(90deg);
+}
+
+.pabip-accordion__body {
+  padding: 0 var(--space-3) var(--space-4) calc(var(--space-3) + 18px + var(--space-2));
+}
+
+.pabip-accordion__body > :last-child {
+  margin-bottom: 0;
+}
+
+.pabip-qa-icons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+/* Placeholder de decisão do dono (3.1): só existe em build de rascunho (PABIP_DRAFT=1). */
+.pabip-dono {
+  background: var(--pabip-callout-bg);
+  color: var(--pabip-callout-fg);
+  border: 1px dashed var(--pabip-callout-warning-border);
+  border-radius: var(--radius-sm);
+  padding: 0 var(--space-1);
+}
+
+/* Swagger UI embutido (3.2). O conteúdo do iframe tem CSS próprio (isento, §4.4-3). */
+.pabip-api-embed__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+.pabip-api-embed__frame {
+  display: block;
+  width: 100%;
+  height: 80vh;
+  min-height: 32rem;
+  border: 1px solid var(--ifm-table-border-color);
+  border-radius: var(--radius-md);
+  background: var(--color-branco);
+}
+
+/* ---------- Fase 4: "Copiar página" (PageActions) e índice sr-only ---------- */
+
+.pabip-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.pabip-page-actions {
+  position: relative;
+  margin-left: auto;
+}
+
+.pabip-page-actions__group {
+  display: inline-flex;
+  border: 1px solid var(--pabip-card-border);
+  border-radius: var(--radius-md);
+  background-color: var(--pabip-card-bg);
+}
+
+.pabip-page-actions__copy,
+.pabip-page-actions__toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 2.75rem;
+  padding: 0 var(--space-3);
+  border: 0;
+  background: transparent;
+  color: var(--pabip-card-title);
+  font-family: var(--font-display);
+  font-weight: var(--font-weight-bold);
+  font-size: var(--font-size-sm);
+  cursor: pointer;
+}
+
+.pabip-page-actions__toggle {
+  min-width: 2.75rem;
+  justify-content: center;
+  border-left: 1px solid var(--pabip-card-border);
+}
+
+.pabip-page-actions__toggle svg {
+  transform: rotate(90deg);
+}
+
+.pabip-page-actions__toggle[aria-expanded='true'] svg {
+  transform: rotate(-90deg);
+}
+
+.pabip-page-actions__copy:hover,
+.pabip-page-actions__toggle:hover {
+  text-decoration: underline;
+}
+
+.pabip-page-actions__menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + var(--space-1));
+  z-index: 20;
+  min-width: 17rem;
+  margin: 0;
+  padding: var(--space-1);
+  list-style: none;
+  border: 1px solid var(--pabip-card-border);
+  border-radius: var(--radius-md);
+  background-color: var(--pabip-card-bg);
+}
+
+.pabip-page-actions__menu[hidden] {
+  display: none;
+}
+
+.pabip-page-actions__menu li {
+  margin: 0;
+}
+
+.pabip-page-actions__menu [role='menuitem'] {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: var(--space-2) var(--space-3);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--pabip-card-title);
+  text-align: left;
+  text-decoration: none;
+  font: inherit;
+  cursor: pointer;
+}
+
+.pabip-page-actions__menu [role='menuitem']:hover,
+.pabip-page-actions__menu [role='menuitem']:focus-visible {
+  background-color: var(--pabip-step-bg);
+  color: var(--pabip-step-fg);
+}
+
+.pabip-page-actions__title {
+  font-family: var(--font-display);
+  font-weight: var(--font-weight-bold);
+  font-size: var(--font-size-sm);
+}
+
+.pabip-page-actions__hint {
+  color: var(--pabip-card-text);
+  font-size: var(--font-size-xs);
+}
+
+.pabip-page-actions__menu [role='menuitem']:hover .pabip-page-actions__hint,
+.pabip-page-actions__menu [role='menuitem']:focus-visible .pabip-page-actions__hint {
+  color: inherit;
+}
+
+/* Fase 5 — selos (MARCA.md §8.1-8.2). Fundo verde-no, texto branco, perfil em mono. */
+.pabip-selos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-bottom: var(--ifm-leading);
+}
+.pabip-selo {
+  display: inline-flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-sm);
+  background: var(--pabip-selo-bg);
+  color: var(--pabip-selo-fg);
+  font-family: var(--font-display);
+  font-weight: var(--font-weight-bold);
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-sm);
+}
+.pabip-selo__linha {
+  display: inline-flex;
+  gap: var(--space-2);
+  align-items: baseline;
+}
+.pabip-selo .pabip-selo__perfil {
+  padding: 0 0 0 calc(1em + var(--space-2));
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-family: var(--font-mono);
+  font-weight: var(--font-weight-regular);
+}
+
+/* Fase 5 — galeria de logos (Comunidade › Marca). */
+.pabip-logos {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-4);
+  padding: 0;
+  list-style: none;
+}
+@media (min-width: 768px) {
+  .pabip-logos {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+.pabip-logo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding: var(--space-4);
+  border: 1px solid var(--pabip-card-border);
+  border-radius: var(--radius-md);
+  background: var(--pabip-card-bg);
+}
+.pabip-logo__preview {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 8rem;
+  padding: var(--space-6);
+  border-radius: var(--radius-sm);
+}
+.pabip-logo__preview--claro {
+  background: var(--color-branco);
+  border: 1px solid var(--color-nevoa);
+}
+.pabip-logo__preview--escuro {
+  background: var(--color-grafite);
+}
+.pabip-logo__preview img {
+  max-height: 4rem;
+  max-width: 100%;
+}
+.pabip-logo__label {
+  margin: 0;
+  color: var(--pabip-card-text);
+  font-size: var(--font-size-sm);
+}
+.pabip-logo .pabip-button {
+  align-self: flex-start;
+}
+
+/* Fase 5 — paleta gerada de marca/tokens.json. */
+.pabip-paleta {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+  gap: var(--space-4);
+  padding: 0;
+  list-style: none;
+}
+.pabip-paleta__item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  font-size: var(--font-size-sm);
+}
+.pabip-paleta__swatch {
+  display: block;
+  height: 4rem;
+  border: 1px solid var(--pabip-divider-color);
+  border-radius: var(--radius-sm);
+}
+.pabip-paleta__hex {
+  font-family: var(--font-mono);
+}
+.pabip-paleta__papel {
+  color: var(--ifm-color-content-secondary);
+}

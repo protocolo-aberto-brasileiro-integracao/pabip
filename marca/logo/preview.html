@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PABIP — logo (preview)</title>
+  <style>
+    :root {
+      --grafite: #0F1412;
+      --cinza-estrutura: #5B6472;
+      --nevoa: #EEF2EE;
+    }
+    body {
+      margin: 0; padding: 48px;
+      font-family: 'Poppins', system-ui, sans-serif; font-weight: 300;
+      color: var(--grafite); background: #fff;
+    }
+    h1 { font-family: 'Space Grotesk', system-ui, sans-serif; font-size: 24px; font-weight: 700; margin: 0 0 4px; }
+    p.lead { color: var(--cinza-estrutura); margin: 0 0 40px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 24px; }
+    .card { border: 1px solid #e2e6e2; border-radius: 16px; overflow: hidden; }
+    .stage { display: grid; place-items: center; height: 180px; }
+    .stage.light { background: #fff; }
+    .stage.nevoa { background: var(--nevoa); }
+    .stage.escuro { background: var(--grafite); }
+    .label { padding: 12px 16px; font-size: 13px; color: var(--cinza-estrutura);
+             border-top: 1px solid #e2e6e2; font-family: 'IBM Plex Mono', monospace; }
+    .row { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+  </style>
+</head>
+<body>
+  <h1>PABIP — símbolo & logo</h1>
+  <p class="lead">Conceito: grade 3x3 de nós — cada órgão e cada empresa é um ponto na rede; o PABIP é o nó que os une.</p>
+
+  <div class="grid">
+    <div class="card">
+      <div class="stage light"><img src="logo-horizontal.svg" width="166" height="33" alt="Logo horizontal"></div>
+      <div class="label">logo-horizontal.svg</div>
+    </div>
+    <div class="card">
+      <div class="stage escuro"><img src="logo-horizontal-negativo.svg" width="166" height="33" alt="Logo horizontal negativo"></div>
+      <div class="label">logo-horizontal-negativo.svg</div>
+    </div>
+    <div class="card">
+      <div class="stage light"><img src="simbolo.svg" width="96" height="96" alt="Símbolo"></div>
+      <div class="label">simbolo.svg</div>
+    </div>
+    <div class="card">
+      <div class="stage nevoa"><img src="simbolo-negativo.svg" width="96" height="96" alt="Símbolo negativo"></div>
+      <div class="label">simbolo-negativo.svg</div>
+    </div>
+    <div class="card">
+      <div class="stage nevoa">
+        <div class="row">
+          <img src="favicon.svg" width="16" height="16" alt="favicon 16px">
+          <img src="favicon.svg" width="32" height="32" alt="favicon 32px">
+          <img src="favicon.svg" width="64" height="64" alt="favicon 64px">
+        </div>
+      </div>
+      <div class="label">favicon.svg — 16 / 32 / 64 px</div>
+    </div>
+  </div>
+</body>
+</html>

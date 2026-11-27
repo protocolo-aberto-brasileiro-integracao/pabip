@@ -1,0 +1,382 @@
+# Manifesto página ↔ cabeçalhos do PROTOCOLO.md (subetapa 1.2).
+# Formato: docs-plano/03-plano-implementacao-site.md §2.3; árvore, rótulos,
+# H1 e slugs: docs-plano/02-mapeamento-protocolo-para-paginas.md §3.2, §4.2, §5.
+#
+# - `sections` lista cabeçalhos pelo TEXTO (sem os `#`), nunca por linha.
+#   Cada cabeçalho do PROTOCOLO.md deve aparecer em exatamente um lugar:
+#   numa página (`pages`), numa página editorial registrada (`editorial`)
+#   ou como contêiner dissolvido (`containers`). Verificado na 1.3.
+# - `out` é relativo a .generated/ (só as páginas `spec/…` são geradas).
+# - `group` define a seção da sidebar e o eyebrow (rótulo em `groups`).
+# - Páginas sem `sections` são geradas com `body` (moldura/placeholder).
+
+source: ../spec/PROTOCOLO.md
+version_path: rascunho
+
+groups:
+  - id: base
+    label: Base do protocolo
+  - id: eixo-1
+    label: Eixo 1 · Autenticação
+  - id: eixo-2
+    label: Eixo 2 · Sensor Nodes
+  - id: eixo-3
+    label: Eixo 3 · Vídeo
+  - id: eixo-4
+    label: Eixo 4 · Analíticos de Imagem
+  - id: eixo-5
+    label: Eixo 5 · Contrapartida
+  - id: transversais
+    label: Camadas transversais
+  - id: referencia
+    label: Referência
+
+pages:
+  - id: spec-raiz
+    out: spec/index.md
+    sidebar_label: Especificação
+    title: Especificação do PABIP
+    description: Texto normativo do PABIP, versão Rascunho (v0.5), e os compromissos que prevalecem sobre qualquer regra específica.
+    group: null
+    type: reference
+    normative: true
+    sections:
+      - Protocolo Aberto Brasileiro de Integração Público-Privado para Segurança Pública
+      - Compromissos que o PABIP assume
+
+  - id: spec-mudancas
+    out: spec/mudancas.md
+    sidebar_label: Mudanças nesta versão
+    title: Mudanças nesta versão
+    description: O que mudou nesta versão da especificação do PABIP.
+    group: null
+    type: list
+    normative: false
+    sections: []
+    body: |
+      Mudanças do Rascunho v0.5 em relação à versão v0.4. Todas são aditivas e
+      não alteram o header de versão do contrato.
+
+      - Nova seção de rastreabilidade (Eixo 1): headers opcionais `X-Request-Id`,
+        `X-Actor-Id` e `X-Case-Ref`, com recomendação de uso por endpoint.
+      - Sessão de playback (Eixo 3): `sessionId` na resposta e cobertura da
+        assinatura sobre playlist e segmentos.
+      - Novo endpoint de encerramento de sessão e o tipo de erro `session-not-found`.
+      - Registros de auditoria passam a incluir os headers de rastreabilidade quando
+        presentes.
+
+  - id: spec-base-vocabulario
+    out: spec/base/vocabulario-normativo.md
+    sidebar_label: Vocabulário normativo
+    title: Vocabulário normativo
+    description: Como ler DEVE, NÃO DEVE, DEVERIA, NÃO DEVERIA e PODE na especificação (RFC 2119).
+    group: base
+    type: reference
+    normative: true
+    sections: ["1. Convenções", "1.1 Vocabulário normativo"]
+
+  - id: spec-base-glossario
+    out: spec/base/glossario.md
+    sidebar_label: Glossário
+    title: Glossário
+    description: Termos usados na especificação do PABIP, de Ente Público e Ente Privado a sensor node, perfil e escopo.
+    group: base
+    type: reference
+    normative: true
+    sections: ["1.2 Glossário"]
+    merge_title: true  # Fase 6: H1 = cabeçalho da seção (sem título duplicado)
+
+  - id: spec-base-versionamento
+    out: spec/base/versionamento.md
+    sidebar_label: Versionamento
+    title: Versionamento do protocolo
+    description: Versão do contrato no header X-API-Version e regras de compatibilidade.
+    group: base
+    type: reference
+    normative: true
+    sections: ["1.3 Versionamento"]
+
+  - id: spec-base-erros
+    out: spec/base/erros.md
+    sidebar_label: Erros
+    title: "Erros: formato Problem Details"
+    description: Formato canônico de erro (RFC 7807 / Problem Details) usado por todos os endpoints.
+    group: base
+    type: reference
+    normative: true
+    sections: ["1.4 Erros"]
+
+  - id: spec-base-perfis
+    out: spec/base/perfis-de-conformidade.md
+    sidebar_label: Perfis de conformidade
+    title: Perfis de conformidade
+    description: Perfis declarados por implementação e suas dependências.
+    group: base
+    type: reference
+    normative: true
+    sections: ["2. Perfis de Conformidade"]
+
+  - id: spec-eixo1-modelo-unico
+    out: spec/eixo-1/modelo-unico.md
+    sidebar_label: Modelo único
+    title: "Eixo 1 — Autenticação: um modelo único nos dois sentidos"
+    description: O mesmo modelo de API key nos dois sentidos de integração.
+    group: eixo-1
+    type: reference
+    normative: true
+    sections: ["3. Eixo 1 — Autenticação", "3.1 Um modelo único nos dois sentidos"]
+
+  - id: spec-eixo1-consumo
+    out: spec/eixo-1/consumo.md
+    sidebar_label: Consumo (Público → Privado)
+    title: "Autenticação no consumo: Ente Público → Ente Privado"
+    description: Como o Ente Público consome APIs do Ente Privado com API key.
+    group: eixo-1
+    type: reference
+    normative: true
+    sections: ["3.2 Ente Público → Ente Privado: consumo autenticado por API key"]
+
+  - id: spec-eixo1-publicacao
+    out: spec/eixo-1/publicacao.md
+    sidebar_label: Publicação (Privado → Público)
+    title: "Autenticação na publicação: Ente Privado → Ente Público"
+    description: Como o Ente Privado publica eventos no Ente Público com API key.
+    group: eixo-1
+    type: reference
+    normative: true
+    sections: ["3.3 Ente Privado → Ente Público: publicação autenticada por API key"]
+
+  - id: spec-eixo1-escopos
+    out: spec/eixo-1/escopos.md
+    sidebar_label: Escopos
+    title: Escopos de autorização
+    description: Escopos eixo:recurso:ação vinculados à API key no servidor.
+    group: eixo-1
+    type: reference
+    normative: true
+    sections: ["3.4 Escopos"]
+
+  - id: spec-eixo1-rastreabilidade
+    out: spec/eixo-1/rastreabilidade.md
+    sidebar_label: Rastreabilidade
+    title: "Rastreabilidade: requisição, ator e caso"
+    description: Headers opcionais X-Request-Id, X-Actor-Id e X-Case-Ref e quando enviá-los.
+    group: eixo-1
+    type: reference
+    normative: true
+    sections: ["3.5 Rastreabilidade: requisição, ator e caso"]
+    merge_title: true
+
+  - id: spec-eixo2-endpoints
+    out: spec/eixo-2/endpoints.md
+    sidebar_label: Endpoints e paginação
+    title: "Eixo 2 — Sensor Nodes: endpoints e paginação"
+    description: Endpoints de listagem e detalhe de sensor nodes e regras de paginação.
+    group: eixo-2
+    type: reference
+    normative: true
+    sections: ["4. Eixo 2 — Sensor Nodes (Pontos de Sensoriamento)", "4.1 Endpoints", "Paginação"]
+
+  - id: spec-eixo2-payload
+    out: spec/eixo-2/payload.md
+    sidebar_label: Payload e endereço
+    title: Payload da listagem, do detalhe e estrutura de `address`
+    description: Campos da listagem e do detalhe de sensor nodes e estrutura do endereço.
+    group: eixo-2
+    type: reference
+    normative: true
+    sections: ["4.2 Payload da listagem", "4.3 Payload do detalhe", "4.4 Estrutura de `address`"]
+
+  - id: spec-eixo3-sessao
+    out: spec/eixo-3/sessao-de-playback.md
+    sidebar_label: Sessão de playback
+    title: "Eixo 3 — Vídeo: modelo e sessão de playback"
+    description: Modelo de vídeo live e histórico e abertura de sessão de playback com URL pré-assinada.
+    group: eixo-3
+    type: reference
+    normative: true
+    sections: ["5. Eixo 3 — Vídeo (live + histórico)", "5.1 Modelo", "5.2 Endpoints", "Encerramento de sessão"]
+
+  - id: spec-eixo3-catalogo
+    out: spec/eixo-3/catalogo.md
+    sidebar_label: Catálogo de descoberta
+    title: Catálogo de descoberta (`recordings`)
+    description: Catálogo de gravações disponíveis por sensor node.
+    group: eixo-3
+    type: reference
+    normative: true
+    sections: ["5.3 Catálogo de descoberta (`recordings`)"]
+    merge_title: true  # Fase 6: H1 = cabeçalho da seção (sem título duplicado)
+
+  - id: spec-eixo3-qualidade
+    out: spec/eixo-3/qualidade-e-sla.md
+    sidebar_label: Qualidade e SLA
+    title: Qualidade mínima e SLA de vídeo
+    description: Requisitos mínimos de qualidade de mídia e disponibilidade do vídeo.
+    group: eixo-3
+    type: reference
+    normative: true
+    sections: ["5.4 Qualidade mínima e SLA"]
+
+  - id: spec-eixo4-transporte
+    out: spec/eixo-4/transporte.md
+    sidebar_label: Transporte
+    title: "Eixo 4 — Analíticos de Imagem: transporte"
+    description: Transporte de eventos de analíticos de imagem do Ente Privado para o Ente Público.
+    group: eixo-4
+    type: reference
+    normative: true
+    sections: ["6. Eixo 4 — Analíticos de Imagem", "6.1 Transporte"]
+
+  - id: spec-eixo4-envelope
+    out: spec/eixo-4/envelope-e-evento.md
+    sidebar_label: Envelope e evento
+    title: Envelope em batch e schema do evento individual
+    description: Envelope de batch, idempotência e campos do evento individual.
+    group: eixo-4
+    type: reference
+    normative: true
+    sections: ["6.2 Envelope em batch", "6.3 Schema do evento individual"]
+
+  - id: spec-eixo4-dados
+    out: spec/eixo-4/dados-por-batchtype.md
+    sidebar_label: Dados por batchType
+    title: Esquema de `data` por `batchType` (`plate`, `face`)
+    description: Conteúdo de data para leituras de placa e detecções de face.
+    group: eixo-4
+    type: reference
+    normative: true
+    sections: ["6.4 Esquema de `data` por `batchType`", "`batchType: \"plate\"`", "`batchType: \"face\"`"]
+
+  - id: spec-eixo4-detalhe
+    out: spec/eixo-4/detalhe-do-evento.md
+    sidebar_label: Detalhe do evento
+    title: Endpoint de detalhe de evento
+    description: Endpoint que devolve o detalhe enriquecido de um evento de analítico.
+    group: eixo-4
+    type: reference
+    normative: true
+    sections: ["6.5 Endpoint de detalhe de evento"]
+    merge_title: true  # Fase 6: H1 = cabeçalho da seção (sem título duplicado)
+
+  - id: spec-eixo4-separacao
+    out: spec/eixo-4/separacao-deteccao-identificacao.md
+    sidebar_label: Detecção × identificação
+    title: Separação detecção/identificação
+    description: O Ente Privado detecta; identificar é prerrogativa exclusiva do Ente Público.
+    group: eixo-4
+    type: reference
+    normative: true
+    sections: ["6.6 Separação detecção/identificação"]
+    merge_title: true  # Fase 6: H1 = cabeçalho da seção (sem título duplicado)
+
+  - id: spec-eixo5-contrapartida
+    out: spec/eixo-5/contrapartida.md
+    sidebar_label: Contrapartida
+    title: Eixo 5 — Contrapartida (feedback)
+    description: Retorno agregado e anonimizado do Ente Público para a rede de origem.
+    group: eixo-5
+    type: reference
+    normative: true
+    sections:
+      - "7. Eixo 5 — Contra Partida (feedback)"
+      - "7.1 Por que existe"
+      - "7.2 O que NÃO é"
+      - "7.3 O que é"
+      - "7.4 Vinculação a eventos"
+      - "7.5 Anonimização"
+      - "7.6 Métricas deriváveis"
+
+  - id: spec-transversais-lgpd
+    out: spec/transversais/lgpd.md
+    sidebar_label: LGPD by design
+    title: Camadas transversais — LGPD by design
+    description: Minimização, separação e retenção de dados pessoais em todos os eixos.
+    group: transversais
+    type: reference
+    normative: true
+    sections: ["8. Camadas Transversais", "8.1 LGPD by design"]
+
+  - id: spec-transversais-slo
+    out: spec/transversais/slo.md
+    sidebar_label: SLO mínimo
+    title: SLO mínimo (regra global)
+    description: Metas mínimas de latência e disponibilidade dos endpoints HTTP.
+    group: transversais
+    type: reference
+    normative: true
+    sections: ["8.2 SLO mínimo (regra global)"]
+    merge_title: true  # Fase 6: H1 = cabeçalho da seção (sem título duplicado)
+
+  - id: spec-ref-erros
+    out: spec/referencia/erros.md
+    sidebar_label: Catálogo de erros
+    title: Catálogo de erros do protocolo
+    description: Todos os tipos de erro (Problem Details) citados na especificação, com a seção dona.
+    group: referencia
+    type: list
+    normative: false
+    derived: derive-errors   # 3.2: corpo gerado por scripts/lib/derive-errors.mjs (une por type; avisa A-01)
+    sections: []
+
+  - id: spec-ref-openapi-placas
+    out: spec/referencia/openapi-leituras-de-placa.md
+    sidebar_label: OpenAPI · Leituras de placa
+    title: "Referência OpenAPI: recebendo leituras de placa (Ente Público)"
+    description: Referência OpenAPI dos endpoints usados para receber leituras de placa.
+    group: referencia
+    type: reference
+    normative: false
+    derived: openapi   # 3.2: corpo gerado de spec/openapi/*.yaml (doc 03 §4.4); cópia em static/api/ pelo build-api
+    sections: []
+    openapi:
+      file: ../spec/openapi/pabip-recebendo-leituras-de-placa.openapi.yaml
+      html: ../spec/openapi/pabip-recebendo-leituras-de-placa.html
+      # Operação do yaml → quem expõe, escopo exigido (§3.4) e seções normativas.
+      # check-openapi confere escopo e caminho contra o yaml e a fonte.
+      endpoints:
+        - op: POST /image-analytics/events
+          exposes: Ente Público (você)
+          scope: image-analytics:plate:write
+          sections: ["3.3", "6.1", "6.2", "6.3", "6.4"]
+        - op: GET /image-analytics/{eventId}
+          exposes: Ente Privado
+          scope: image-analytics:plate:read
+          sections: ["3.2", "6.5"]
+        - op: GET /sensor-nodes
+          exposes: Ente Privado
+          scope: sensor-node:camera:read
+          sections: ["3.2", "4.1", "4.2", "4.4"]
+        - op: GET /sensor-nodes/{id}
+          exposes: Ente Privado
+          scope: sensor-node:camera:read
+          sections: ["3.2", "4.3", "4.4"]
+
+# Trechos do PROTOCOLO.md que NÃO vão para a aba Especificação (doc 02 §5).
+# Trechos do Preâmbulo que pertencem a páginas editoriais (content/).
+# 3.1: o split gera cada seção como partial literal em
+# content/<tab>/_protocolo/<slug>.md; a página `out` (relativa a content/)
+# importa o partial logo abaixo do cabeçalho da fonte. `status: publicado`
+# faz o check-coverage exigir isso. Fase 5: todas publicadas; `registrado`
+# (trecho tomado da fonte) agora é erro no check-coverage.
+editorial:
+  - id: docs-por-que-pabip
+    out: docs/sobre/por-que-pabip.mdx
+    tab: docs
+    status: publicado
+    sections: ["O que é", "O que o Protocolo representa", "A cooperação que queremos"]
+  - id: docs-arquitetura
+    out: docs/sobre/arquitetura.mdx
+    tab: docs
+    status: publicado
+    sections: ["Escopo Técnico"]
+  - id: comunidade-governanca
+    out: comunidade/governanca.mdx
+    tab: comunidade
+    status: publicado    # Fase 5 (aba Comunidade)
+    sections: ["Governança aberta"]
+
+# Cabeçalhos-contêiner sem conteúdo próprio (dissolvidos na navegação).
+containers:
+  - Preâmbulo
+  - Como se governa

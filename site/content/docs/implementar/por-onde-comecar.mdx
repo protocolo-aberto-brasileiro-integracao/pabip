@@ -1,0 +1,64 @@
+---
+title: Por onde começar a implementar
+sidebar_label: Por onde começar
+description: Escolha o caminho de implementação pelo seu papel e pela sua intenção, com os perfis e escopos envolvidos em cada caso.
+normative: false
+---
+
+Implementar o PABIP começa por uma pergunta: **qual é o seu papel e o que você quer fazer?** Cada intenção envolve um conjunto pequeno de perfis de conformidade e de escopos, e você não precisa implementar o protocolo inteiro de uma vez. Encontre seu caso [na tabela](#escolha-pela-intenção) e siga o [roteiro comum](#o-roteiro-comum) a todos.
+
+## Escolha pela intenção
+
+| Eu sou… e quero… | Perfis envolvidos | Escopos | Comece por |
+| --- | --- | --- | --- |
+| **Ente Público** e quero **receber leituras de placa** | `image-analytics-plates` | `image-analytics:plate:write` (na key que você emite), `image-analytics:plate:read` (para consultar o detalhe, na key que o Ente Privado emite) | Guia [Receber leituras de placa](/docs/implementar/leituras-de-placa/visao-geral); norma em [Transporte](/especificacao/rascunho/eixo-4/transporte#sec-6-1) |
+| **Ente Privado** e quero **publicar leituras de placa ou detecções de face** | `image-analytics-plates`, `image-analytics-faces` | `image-analytics:plate:write`, `image-analytics:face:write` | [Publicação](/especificacao/rascunho/eixo-1/publicacao#sec-3-3) e [Transporte](/especificacao/rascunho/eixo-4/transporte#sec-6-1) |
+| **Ente Privado** e quero **expor câmeras e vídeo** | `sensor-nodes`, `video-live`, `video-recorded` | `sensor-node:camera:read`, `video:live:read`, `video:recorded:read` | [Eixo 2](/especificacao/rascunho/eixo-2/endpoints#sec-4) e [Eixo 3](/especificacao/rascunho/eixo-3/sessao-de-playback#sec-5-2) |
+| **Ente Público** e quero **consumir câmeras e vídeo** | `sensor-nodes`, `video-live`, `video-recorded` | `sensor-node:camera:read`, `video:live:read`, `video:recorded:read` (o Ente Privado emite) | [Consumo](/especificacao/rascunho/eixo-1/consumo#sec-3-2) e [Eixo 3](/especificacao/rascunho/eixo-3/sessao-de-playback#sec-5-2) |
+| **Ente Público** e quero **devolver a contrapartida** | `feedback` | `feedback:write` | [Eixo 5](/especificacao/rascunho/eixo-5/contrapartida#sec-7) |
+
+Os perfis estão definidos em [§2](/especificacao/rascunho/base/perfis-de-conformidade#sec-2) e os escopos em [§3.4](/especificacao/rascunho/eixo-1/escopos#sec-3-4). Se o seu caso combina várias linhas, some os perfis e escopos de cada uma.
+
+## O roteiro comum
+
+Seja qual for a intenção, o caminho tem os mesmos passos:
+
+<Steps>
+  <Step title="Identifique o seu papel em cada fluxo">
+    No mesmo projeto você pode expor um endpoint e consumir outro. Para cada fluxo, anote quem expõe e quem origina a requisição — veja [Entes e fluxos](/docs/sobre/entes-e-fluxos).
+  </Step>
+  <Step title="Escolha os perfis">
+    Declare só o que vai implementar, respeitando as dependências entre perfis ([§2](/especificacao/rascunho/base/perfis-de-conformidade#sec-2)).
+  </Step>
+  <Step title="Combine credenciais e origem">
+    Quem expõe o endpoint emite a API key e a entrega por canal seguro; as duas partes combinam os IPs de origem para a allowlist ([§3.1](/especificacao/rascunho/eixo-1/modelo-unico#sec-3-1)).
+  </Step>
+  <Step title="Implemente os contratos do eixo">
+    Siga a página de cada eixo na Especificação: endpoints, payloads, erros e limites. Os erros usam sempre o formato Problem Details ([§1.4](/especificacao/rascunho/base/erros#sec-1-4)).
+  </Step>
+  <Step title="Cuide das camadas transversais">
+    Privacidade, retenção declarada e SLO mínimo valem para todos os eixos ([§8.1](/especificacao/rascunho/transversais/lgpd#sec-8-1), [§8.2](/especificacao/rascunho/transversais/slo#sec-8-2)).
+  </Step>
+  <Step title="Declare a conformidade">
+    O Ente Privado declara cada perfil implementado na sua documentação pública; os entes públicos consomem apenas o que está declarado ([§2](/especificacao/rascunho/base/perfis-de-conformidade#sec-2)).
+  </Step>
+</Steps>
+
+:::tip
+Envie o header `X-API-Version` em todas as requisições, e trate os limites de taxa (`429` com `Retry-After`) desde o primeiro dia — veja [§1.3](/especificacao/rascunho/base/versionamento#sec-1-3) para o versionamento, a definição de rate limit no glossário ([§1.2](/especificacao/rascunho/base/glossario#sec-1-2)) e os limites de cada eixo (por exemplo, [§3.2](/especificacao/rascunho/eixo-1/consumo#sec-3-2)).
+:::
+
+:::note
+Esta página é **informativa** e não cria obrigações. Ela organiza o caminho; as regras estão nas seções linkadas da [Especificação](/especificacao/rascunho/).
+:::
+
+## Próximos passos
+
+<Cards>
+  <Card title="Entes e fluxos" icon="cycle" href="/docs/sobre/entes-e-fluxos">
+    Quem expõe cada endpoint e quem emite cada credencial.
+  </Card>
+  <Card title="Perguntas frequentes" icon="info" href="/docs/faq">
+    Respostas curtas para as dúvidas mais comuns de quem implementa.
+  </Card>
+</Cards>

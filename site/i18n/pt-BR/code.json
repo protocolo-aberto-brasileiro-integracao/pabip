@@ -1,0 +1,106 @@
+{
+  "theme.NavBar.navAriaLabel": {
+    "message": "Principal",
+    "description": "aria-label da navbar (como o MCP: \"Main\")"
+  },
+  "theme.docs.sidebar.navAriaLabel": {
+    "message": "Páginas",
+    "description": "aria-label da sidebar (como o MCP: \"Pages\")"
+  },
+  "theme.docs.paginator.navAriaLabel": {
+    "message": "Paginação",
+    "description": "aria-label de anterior/próxima (como o MCP: \"Pagination\")"
+  },
+  "theme.common.skipToMainContent": {
+    "message": "Pular para o conteúdo",
+    "description": "link de pular navegação"
+  },
+  "pabip.toc.title": {
+    "message": "Nesta página",
+    "description": "título da TOC à direita"
+  },
+  "theme.SearchBar.label": {
+    "message": "Buscar…",
+    "description": "Fase 5: busca local (@easyops-cn/docusaurus-search-local)"
+  },
+  "theme.SearchBar.seeAll": {
+    "message": "Ver todos os resultados",
+    "description": "Fase 5: busca local (@easyops-cn/docusaurus-search-local)"
+  },
+  "theme.SearchBar.noResultsText": {
+    "message": "Nenhum resultado",
+    "description": "Fase 5: busca local (@easyops-cn/docusaurus-search-local)"
+  },
+  "theme.SearchBar.searchInContext": {
+    "message": "Ver todos os resultados em \"{context}\"",
+    "description": "Fase 5: busca local (@easyops-cn/docusaurus-search-local)"
+  },
+  "theme.SearchBar.seeAllOutsideContext": {
+    "message": "Ver resultados fora de \"{context}\"",
+    "description": "Fase 5: busca local (@easyops-cn/docusaurus-search-local)"
+  },
+  "theme.SearchPage.existingResultsTitle": {
+    "message": "Resultados da busca por \"{query}\"",
+    "description": "Fase 5: busca local (@easyops-cn/docusaurus-search-local)"
+  },
+  "theme.SearchPage.emptyResultsTitle": {
+    "message": "Buscar na documentação",
+    "description": "Fase 5: busca local (@easyops-cn/docusaurus-search-local)"
+  },
+  "theme.SearchPage.documentsFound.plurals": {
+    "message": "1 página encontrada|{count} páginas encontradas",
+    "description": "Fase 5: busca local (@easyops-cn/docusaurus-search-local)"
+  },
+  "theme.SearchPage.noResultsText": {
+    "message": "Nenhuma página encontrada",
+    "description": "Fase 5: busca local (@easyops-cn/docusaurus-search-local)"
+  },
+  "theme.SearchPage.searchContext.everywhere": {
+    "message": "Em todo o site",
+    "description": "Fase 5: busca local (@easyops-cn/docusaurus-search-local)"
+  },
+  "theme.admonition.caution": {
+    "message": "Cuidado",
+    "description": "Fase 6: rótulo de callout com inicial maiúscula (revisão 2.3; o MCP usa \"Note\", \"Warning\")"
+  },
+  "theme.admonition.danger": {
+    "message": "Perigo",
+    "description": "Fase 6: inicial maiúscula"
+  },
+  "theme.admonition.info": {
+    "message": "Informação",
+    "description": "Fase 6: inicial maiúscula"
+  },
+  "theme.admonition.note": {
+    "message": "Observação",
+    "description": "Fase 6: inicial maiúscula"
+  },
+  "theme.admonition.tip": {
+    "message": "Dica",
+    "description": "Fase 6: inicial maiúscula"
+  },
+  "theme.admonition.warning": {
+    "message": "Aviso",
+    "description": "Fase 6: inicial maiúscula"
+  },
+  "theme.docs.versionBadge.label": {
+    "message": "Versão: {versionLabel}",
+    "description": "Fase 6: badge de versão da Especificação"
+  },
+  "theme.docs.versions.unreleasedVersionLabel": {
+    "message": "Você está lendo o {versionLabel} da Especificação: o texto pode mudar a qualquer momento.",
+    "description": "Fase 6: banner do Rascunho (doc 03 §2.5)"
+  },
+  "theme.docs.versions.unmaintainedVersionLabel": {
+    "message": "Esta é uma versão anterior da Especificação ({versionLabel}).",
+    "description": "Fase 6: banner de versão anterior"
+  },
+  "theme.docs.versions.latestVersionSuggestionLabel": {
+    "message": "Para implementar, use a {latestVersionLink} ({versionLabel}).",
+    "description": "Fase 6: sugestão da versão Atual"
+  },
+  "theme.docs.versions.latestVersionLinkLabel": {
+    "message": "versão Atual",
+    "description": "Fase 6: link para a versão Atual"
+  }
+}

@@ -1,0 +1,145 @@
+---
+title: QA · Componentes
+unlisted: true
+---
+
+# QA · Componentes
+
+Página de verificação (subetapa 2.3), fora da navegação e do sitemap: mostra todos os componentes de conteúdo para conferência visual, de contraste e de teclado nos temas claro e escuro. Os textos abaixo são exemplos e não fazem parte da norma.
+
+## Badge
+
+<div className="pabip-doc-meta">
+  <p className="pabip-eyebrow">Eixo 4 · Analíticos de Imagem</p>
+  <Badge normative />
+</div>
+
+<div className="pabip-doc-meta">
+  <Badge normative={false} />
+</div>
+
+## Botões
+
+<div className="pabip-button-row">
+  <Button href="/especificacao/rascunho/" icon="arrow">Ler a Especificação</Button>
+  <Button href="/adotantes/" variant="secondary">Ver adotantes</Button>
+</div>
+
+## Cards
+
+<Cards>
+  <Card title="Ler a Especificação" icon="spec" href="/especificacao/rascunho/">Texto normativo, versão Rascunho.</Card>
+  <Card title="Adotantes" icon="users" href="/adotantes/">Para entes públicos e privados.</Card>
+  <Card title="Comunidade" icon="chat" href="/comunidade/contribuir">Governança aberta.</Card>
+  <Card title="Só título" href="/docs/introducao" />
+</Cards>
+
+<Cards cols={3}>
+  <Card title="Autenticação" icon="key" href="/especificacao/rascunho/eixo-1/modelo-unico">Eixo 1.</Card>
+  <Card title="Vídeo" icon="video" href="/especificacao/rascunho/eixo-3/sessao-de-playback">Eixo 3.</Card>
+  <Card title="Contrapartida" icon="cycle" href="/especificacao/rascunho/eixo-5/contrapartida">Eixo 5.</Card>
+</Cards>
+
+## Steps
+
+<Steps>
+  <Step title="Obter a credencial">Exemplo de passo com texto curto.</Step>
+  <Step title="Montar a requisição">
+    Um passo pode conter código:
+
+    ```bash
+    curl -H "X-Api-Key: …" http://localhost/exemplo
+    ```
+  </Step>
+  <Step title="Conferir a resposta">Último passo, sem linha conectora abaixo.</Step>
+</Steps>
+
+## Callouts
+
+:::note
+Nota: informação complementar.
+:::
+
+:::tip
+Dica: um atalho útil.
+:::
+
+:::info
+Info: contexto adicional, com [link](/especificacao/rascunho/).
+:::
+
+:::warning
+Atenção: âmbar só na borda (2,77:1 sobre branco, exceção registrada).
+:::
+
+:::danger
+Perigo: vermelho só na borda e no rótulo de semântica de erro.
+:::
+
+## Code group
+
+<CodeGroup>
+  <TabItem value="http" label="HTTP">
+
+```http title="requisicao.http"
+GET /image-analytics/{eventId} HTTP/1.1
+Host: exemplo.local
+```
+
+  </TabItem>
+  <TabItem value="json" label="JSON">
+
+```json title="resposta.json"
+{"eventId": "exemplo", "batchType": "plate"}
+```
+
+  </TabItem>
+  <TabItem value="curl" label="cURL">
+
+```bash title="exemplo.sh"
+curl http://exemplo.local/image-analytics/exemplo
+```
+
+  </TabItem>
+</CodeGroup>
+
+Segundo grupo com o mesmo `groupId` (troca junto com o primeiro):
+
+<CodeGroup>
+  <TabItem value="http" label="HTTP">
+
+```http
+GET /sensor-nodes HTTP/1.1
+```
+
+  </TabItem>
+  <TabItem value="json" label="JSON">
+
+```json
+{"items": []}
+```
+
+  </TabItem>
+  <TabItem value="curl" label="cURL">
+
+```bash
+curl http://exemplo.local/sensor-nodes
+```
+
+  </TabItem>
+</CodeGroup>
+
+## Accordion
+
+<AccordionGroup>
+  <Accordion title="Recebo 401 ao chamar a API">Exemplo de resposta de troubleshooting.</Accordion>
+  <Accordion title="O batch foi recusado">Outro exemplo, fechado por padrão.</Accordion>
+</AccordionGroup>
+
+<Accordion title="Accordion avulso">Conteúdo de um accordion fora de grupo.</Accordion>
+
+## Ícones
+
+<p className="pabip-qa-icons">
+  <Icon name="book" label="book" /> <Icon name="spec" label="spec" /> <Icon name="key" label="key" /> <Icon name="sensor" label="sensor" /> <Icon name="video" label="video" /> <Icon name="scan" label="scan" /> <Icon name="cycle" label="cycle" /> <Icon name="users" label="users" /> <Icon name="chat" label="chat" /> <Icon name="arrow" label="arrow" /> <Icon name="check" label="check" /> <Icon name="info" label="info" /> <Icon name="alert" label="alert" /> <Icon name="chevron" label="chevron" />
+</p>

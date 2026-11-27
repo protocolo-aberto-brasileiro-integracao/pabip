@@ -1,0 +1,54 @@
+---
+title: Por que um padrão aberto de integração público-privada
+sidebar_label: Por que o PABIP
+description: O problema que o PABIP resolve, o que o protocolo representa e a cooperação que ele propõe, no texto do Preâmbulo.
+normative: false
+---
+
+import OQueE from '../_protocolo/o-que-e.md';
+import OQueOProtocoloRepresenta from '../_protocolo/o-que-o-protocolo-representa.md';
+import ACooperacaoQueQueremos from '../_protocolo/a-cooperacao-que-queremos.md';
+
+Esta página reúne a motivação do PABIP: por que um padrão comum, o que ele representa para cidades, forças de segurança e parceiros privados, e que tipo de cooperação ele quer viabilizar. As três seções abaixo reproduzem **na íntegra** o Preâmbulo do documento do protocolo; nada nelas foi reescrito.
+
+Se você quer ir direto ao funcionamento técnico, leia a [Visão geral da arquitetura](/docs/sobre/arquitetura). Se quer saber como começar a implementar, vá para [Por onde começar](/docs/implementar/por-onde-comecar).
+
+:::note
+Esta página é **informativa**. O Preâmbulo explica a intenção do protocolo, mas não cria obrigações. As regras estão na [Especificação](/especificacao/rascunho/), e os compromissos que prevalecem sobre qualquer regra específica estão na [raiz da Especificação](/especificacao/rascunho/).
+:::
+
+## O que é
+
+<OQueE />
+
+## O que o Protocolo representa
+
+<OQueOProtocoloRepresenta />
+
+## A cooperação que queremos
+
+<ACooperacaoQueQueremos />
+
+## Em resumo
+
+Os seis pontos acima se traduzem em decisões técnicas concretas, cada uma com sua página de referência:
+
+| Princípio do Preâmbulo | Onde vira regra |
+| --- | --- |
+| Acesso nivelado e padrão comum | [Perfis de conformidade](/especificacao/rascunho/base/perfis-de-conformidade) — cada implementação declara o que oferece, perfil a perfil |
+| Parceria rastreável | [Eixo 1 · Autenticação](/especificacao/rascunho/eixo-1/modelo-unico) — um modelo único de credencial nos dois sentidos, com auditoria |
+| Privacidade por construção | [LGPD by design](/especificacao/rascunho/transversais/lgpd) e a página [Privacidade por construção](/docs/sobre/privacidade) |
+| Transparência verificável | Registros de auditoria em [§3.2](/especificacao/rascunho/eixo-1/consumo#sec-3-2) e [§6.5](/especificacao/rascunho/eixo-4/detalhe-do-evento#sec-6-5) |
+| Ciclo fechado com devolutiva | [Eixo 5 · Contrapartida](/especificacao/rascunho/eixo-5/contrapartida) |
+| Desenhado para crescer | [Versionamento](/docs/sobre/versionamento) e evolução aditiva dos contratos |
+
+## Próximos passos
+
+<Cards>
+  <Card title="Arquitetura" icon="sensor" href="/docs/sobre/arquitetura">
+    Os cinco eixos e os sentidos do fluxo entre os entes.
+  </Card>
+  <Card title="Entes e fluxos" icon="cycle" href="/docs/sobre/entes-e-fluxos">
+    Quem expõe cada endpoint e quem emite cada credencial.
+  </Card>
+</Cards>

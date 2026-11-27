@@ -1,0 +1,112 @@
+---
+title: "Passo 1 — Autenticação (você emite e valida a key)"
+sidebar_label: "Passo 1 · Autenticação"
+description: Como o Ente Público emite a API key do Ente Privado e valida X-API-Key, X-API-Version e o escopo em cada batch recebido.
+normative: false
+---
+
+O PABIP usa **um modelo único de autenticação nos dois sentidos**: API key opaca no header `X-API-Key`, sobre TLS, em todas as requisições ([§3.1](/especificacao/rascunho/eixo-1/modelo-unico#sec-3-1)). Como aqui você expõe o endpoint de eventos, **você emite a key** do Ente Privado e valida o que chega ([§3.3](/especificacao/rascunho/eixo-1/publicacao#sec-3-3)). Veja [o que configurar](#o-que-configurar), [a requisição que chega](#a-requisição-que-chega) e [o que validar](#o-que-validar-em-ordem).
+
+## O que configurar
+
+<Steps>
+  <Step title="Emita a key do Ente Privado">
+    A key é emitida por você, que expõe o endpoint, e entregue ao Ente Privado por canal seguro. Entes privados nunca auto-provisionam acesso ([§3.3](/especificacao/rascunho/eixo-1/publicacao#sec-3-3)).
+  </Step>
+  <Step title="Vincule o escopo de escrita à key">
+    No seu servidor, a key recebe o escopo `image-analytics:plate:write`. O `batchType` de cada envelope precisa ser coerente com esse escopo ([§3.4](/especificacao/rascunho/eixo-1/escopos#sec-3-4)).
+  </Step>
+  <Step title="Restrinja a origem">
+    Recomenda-se restringir a key aos IPs de egress acordados com o Ente Privado (IP allowlist) ([§3.3](/especificacao/rascunho/eixo-1/publicacao#sec-3-3)).
+  </Step>
+  <Step title="Exija o header de versão">
+    O versionamento vai no header `X-API-Version: 1`, nunca no path ([§1.3](/especificacao/rascunho/base/versionamento#sec-1-3)).
+  </Step>
+</Steps>
+
+## A requisição que chega
+
+Toda requisição de publicação tem esta forma ([§3.3](/especificacao/rascunho/eixo-1/publicacao#sec-3-3)). Use o cURL para simular o Ente Privado contra o seu ambiente de teste:
+
+<CodeGroup>
+  <TabItem value="http" label="HTTP">
+
+```http title="Requisição recebida"
+POST /image-analytics/events HTTP/1.1
+Host: ente-publico.tld
+Content-Type: application/json
+X-API-Version: 1
+X-API-Key: ak_live_2b91f0...
+```
+
+  </TabItem>
+  <TabItem value="json" label="JSON">
+
+```json title="Resposta 401 (Problem Details)"
+{
+  "type": "https://protocolo-nacional.dev/problems/invalid_api_key",
+  "title": "Invalid API key",
+  "status": 401,
+  "detail": "Credencial ausente ou inválida."
+}
+```
+
+  </TabItem>
+  <TabItem value="curl" label="cURL">
+
+```bash title="Simular o Ente Privado"
+curl -X POST "https://ente-publico.tld/image-analytics/events" \
+  -H "Content-Type: application/json" \
+  -H "X-API-Version: 1" \
+  -H "X-API-Key: ak_live_2b91f0..." \
+  --data @batch.json
+```
+
+  </TabItem>
+</CodeGroup>
+
+A key não pode trafegar em URL ([§3.1](/especificacao/rascunho/eixo-1/modelo-unico#sec-3-1)): ela vai sempre no header. Todos os erros seguem o formato Problem Details ([§1.4](/especificacao/rascunho/base/erros#sec-1-4)).
+
+## O que validar, em ordem
+
+| `type` (Problem Details) | HTTP | Quando |
+| --- | --- | --- |
+| `invalid_api_key` | 401 | `X-API-Key` ausente, inválida ou revogada ([§6.1](/especificacao/rascunho/eixo-4/transporte#sec-6-1)). |
+| `insufficient_scope` | 403 | Key válida, mas sem o escopo de escrita coerente com o `batchType` ([§6.1](/especificacao/rascunho/eixo-4/transporte#sec-6-1)). |
+| `rate_limited` | 429 | Throughput acima do limite, com header `Retry-After` ([§6.1](/especificacao/rascunho/eixo-4/transporte#sec-6-1)). |
+
+Os demais erros do recebimento (envelope, idempotência, tamanho) estão no [Passo 2](/docs/implementar/leituras-de-placa/passo-2-receber-batch#erros-do-recebimento). A lista completa de `type` está no [Catálogo de erros](/especificacao/rascunho/referencia/erros).
+
+## Boas práticas mínimas
+
+- **Nunca registre a key em log.** Registre no máximo um identificador derivado (prefixo ou hash) para rastreio ([§3.1](/especificacao/rascunho/eixo-1/modelo-unico#sec-3-1)).
+- **Mantenha um registro das tentativas**: derivado da key, IP de origem, timestamp e resultado. É o que a norma exige do Ente Privado no sentido de consumo ([§3.2](/especificacao/rascunho/eixo-1/consumo#sec-3-2)); no recebimento, é uma boa prática.
+- **Rotacione semestralmente**, com janela de sobreposição (duas keys válidas durante a troca). Coordenar a virada é responsabilidade sua, porque você expõe o endpoint ([§3.3](/especificacao/rascunho/eixo-1/publicacao#sec-3-3)).
+
+## Problemas comuns
+
+<AccordionGroup>
+  <Accordion title="O Ente Privado recebe 401 com uma key que acabou de ser emitida">
+    Confira se a key chega no header `X-API-Key` (e não na URL ou em outro header) e se a conexão é TLS ([§3.1](/especificacao/rascunho/eixo-1/modelo-unico#sec-3-1)). Se você aplica IP allowlist, confira também se o IP de egress do Ente Privado está na lista.
+  </Accordion>
+  <Accordion title="A key é válida, mas o batch é rejeitado com 403">
+    O escopo da key não combina com o `batchType` do envelope: uma key com `image-analytics:plate:write` só publica batches `plate` ([§3.4](/especificacao/rascunho/eixo-1/escopos#sec-3-4)).
+  </Accordion>
+  <Accordion title="Como trocar a key sem interromper a publicação?">
+    Emita a nova key, mantenha as duas válidas durante a janela de sobreposição e só então revogue a antiga ([§3.3](/especificacao/rascunho/eixo-1/publicacao#sec-3-3)).
+  </Accordion>
+  <Accordion title="A requisição chega sem X-API-Version">
+    Requisições sem o header deveriam ser interpretadas como versão corrente; ainda assim, combine com o Ente Privado que o header seja sempre enviado ([§1.3](/especificacao/rascunho/base/versionamento#sec-1-3)).
+  </Accordion>
+</AccordionGroup>
+
+## Próximos passos
+
+<Cards>
+  <Card title="Passo 2 · Receber o batch" icon="scan" href="/docs/implementar/leituras-de-placa/passo-2-receber-batch">
+    Valide o envelope, responda 202 e garanta a capacidade mínima.
+  </Card>
+  <Card title="Escopos" icon="spec" href="/especificacao/rascunho/eixo-1/escopos">
+    A tabela normativa de escopos por eixo.
+  </Card>
+</Cards>

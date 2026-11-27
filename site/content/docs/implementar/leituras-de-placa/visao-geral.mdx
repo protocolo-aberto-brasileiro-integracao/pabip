@@ -1,0 +1,78 @@
+---
+title: "Receber leituras de placa: visão geral e pré-requisitos"
+sidebar_label: Visão geral
+description: Guia para o Ente Público implementar, do zero, o recebimento de leituras de placa (LPR) de um Ente Privado — papéis, pré-requisitos e os quatro passos.
+normative: false
+---
+
+Este guia é para a equipe técnica de um órgão público que vai escrever o serviço que **recebe leituras de placa (LPR)** de um Ente Privado. Ele cobre o perfil `image-analytics-plates` ([§2](/especificacao/rascunho/base/perfis-de-conformidade#sec-2)) em quatro passos: [autenticação](/docs/implementar/leituras-de-placa/passo-1-autenticacao), [recebimento do batch](/docs/implementar/leituras-de-placa/passo-2-receber-batch), [consulta do detalhe](/docs/implementar/leituras-de-placa/passo-3-detalhe) e [resolução do sensor node](/docs/implementar/leituras-de-placa/passo-4-sensor-node). Comece pelos [papéis](#você-atua-nos-dois-sentidos) e pelos [pré-requisitos](#pré-requisitos).
+
+:::note
+Este guia é **informativo**: explica como implementar e aponta, em cada exigência, a seção da [Especificação](/especificacao/rascunho/) que decide. Em caso de diferença, vale a Especificação.
+:::
+
+## Você atua nos dois sentidos
+
+No fluxo de placas, o órgão público recebe requisições **e** faz requisições:
+
+| Papel | O que você faz | Quem emite a key | Passos |
+| --- | --- | --- | --- |
+| **Servidor** (você expõe) | Expõe `POST /image-analytics/events`, emite a API key para o Ente Privado e valida cada batch que chega ([§3.3](/especificacao/rascunho/eixo-1/publicacao#sec-3-3)) | Você | [1](/docs/implementar/leituras-de-placa/passo-1-autenticacao) e [2](/docs/implementar/leituras-de-placa/passo-2-receber-batch) |
+| **Cliente** (você consome) | Consulta `GET /image-analytics/{eventId}` e, se quiser, resolve o `sensorNodeId` em `GET /sensor-nodes/{id}`, ambos expostos pelo Ente Privado ([§3.2](/especificacao/rascunho/eixo-1/consumo#sec-3-2)) | O Ente Privado | [3](/docs/implementar/leituras-de-placa/passo-3-detalhe) e [4](/docs/implementar/leituras-de-placa/passo-4-sensor-node) |
+
+A regra que decide quem emite a credencial é sempre a mesma: quem expõe o endpoint emite a key ([§3.1](/especificacao/rascunho/eixo-1/modelo-unico#sec-3-1)). Veja também [Entes e fluxos](/docs/sobre/entes-e-fluxos).
+
+## Pré-requisitos
+
+O órgão precisa ter:
+
+- **Um endpoint HTTPS (webhook)** capaz de receber `POST` sobre TLS e de sustentar o throughput mínimo do [Passo 2](/docs/implementar/leituras-de-placa/passo-2-receber-batch) ([§6.1](/especificacao/rascunho/eixo-4/transporte#sec-6-1)).
+- **Emissão e gestão de API keys** para cada Ente Privado, com escopos vinculados à key no servidor ([§3.4](/especificacao/rascunho/eixo-1/escopos#sec-3-4)).
+- **Armazenamento idempotente**, para deduplicar por `batchId` e por `eventId` e persistir os eventos aceitos ([§6.2](/especificacao/rascunho/eixo-4/envelope-e-evento#sec-6-2)).
+
+## Visão geral do fluxo
+
+O caminho principal é o recebimento (Passos 1 e 2). A consulta do detalhe (Passo 3) e a resolução do sensor node (Passo 4) são enriquecimentos opcionais. Todas as requisições trafegam sobre TLS, com a API key no header `X-API-Key` e a versão no header `X-API-Version` ([§1.3](/especificacao/rascunho/base/versionamento#sec-1-3)).
+
+```mermaid
+sequenceDiagram
+  participant PRIV as Ente Privado
+  participant PUB as Ente Público (você)
+  Note over PUB: Passo 1: você emite a key do Ente Privado
+  PRIV->>PUB: POST /image-analytics/events (X-API-Key emitida por você)
+  Note over PUB: Passo 2: valida o envelope inteiro
+  PUB-->>PRIV: 202 Accepted (batchId, acceptedCount) ou 4xx
+  PUB->>PRIV: Passo 3 (opcional): GET /image-analytics/{eventId}
+  PRIV-->>PUB: Detalhe do evento
+  PUB->>PRIV: Passo 4 (opcional): GET /sensor-nodes/{id}
+  PRIV-->>PUB: Sensor node com endereço e título
+```
+
+Descrição do diagrama: você emite a API key do Ente Privado (Passo 1). O Ente Privado publica um batch de placas no seu endpoint, e você valida o envelope e responde 202 ou rejeita o batch com 4xx (Passo 2). Depois, se precisar, você consulta no Ente Privado o detalhe do evento (Passo 3) e o sensor node que o originou (Passo 4), com a key que o Ente Privado emitiu para você.
+
+<Steps>
+  <Step title="Emitir a key e validar">
+    Você é o servidor: emite a key e valida `X-API-Key` em cada `POST`. Veja o [Passo 1](/docs/implementar/leituras-de-placa/passo-1-autenticacao).
+  </Step>
+  <Step title="Receber o batch">
+    Valide o envelope (`batchType` igual a `plate`) e responda `202` com `batchId` e `acceptedCount`. Veja o [Passo 2](/docs/implementar/leituras-de-placa/passo-2-receber-batch).
+  </Step>
+  <Step title="Enriquecer (opcional)">
+    Consulte o detalhe do evento e o sensor node no Ente Privado; aqui você é o cliente. Veja os Passos [3](/docs/implementar/leituras-de-placa/passo-3-detalhe) e [4](/docs/implementar/leituras-de-placa/passo-4-sensor-node).
+  </Step>
+</Steps>
+
+:::tip
+Para explorar os contratos enquanto implementa, use o [Swagger UI](/docs/ferramentas/swagger-ui) ou a [referência OpenAPI](/especificacao/rascunho/referencia/openapi-leituras-de-placa). Os erros possíveis estão no [Catálogo de erros](/especificacao/rascunho/referencia/erros).
+:::
+
+## Próximos passos
+
+<Cards>
+  <Card title="Passo 1 · Autenticação" icon="key" href="/docs/implementar/leituras-de-placa/passo-1-autenticacao">
+    Emita a key do Ente Privado e valide cada requisição.
+  </Card>
+  <Card title="Checklist" icon="check" href="/docs/implementar/leituras-de-placa/checklist">
+    A lista de verificação final, item a item.
+  </Card>
+</Cards>

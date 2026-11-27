@@ -1,0 +1,173 @@
+---
+title: "Passo 4 — Resolver o sensor node (opcional)"
+sidebar_label: "Passo 4 · Resolver o sensor node"
+description: Como resolver o sensorNodeId de um evento em GET /sensor-nodes/{id} ou pré-carregar o manifesto paginado em GET /sensor-nodes.
+normative: false
+---
+
+Cada evento traz o `sensorNodeId` do nó que o originou. Para saber **onde** fica esse nó e quem o opera, consulte o módulo de sensor nodes do Ente Privado. Como no Passo 3, você é o cliente e usa a key emitida pelo Ente Privado, com o escopo `sensor-node:camera:read` ([§3.4](/especificacao/rascunho/eixo-1/escopos#sec-3-4)). Há dois jeitos: [resolver um nó](#resolver-um-nó-específico) ou [pré-carregar o manifesto](#pré-carregar-o-manifesto).
+
+## Resolver um nó específico
+
+`GET /sensor-nodes/{id}`, em que `{id}` é o `sensorNodeId` recebido no evento ([§4.1](/especificacao/rascunho/eixo-2/endpoints#sec-4-1)). A resposta vem com `Cache-Control: private, max-age=1800`: o nó muda raramente, então você pode reutilizar a resposta por 30 min ([§4.3](/especificacao/rascunho/eixo-2/payload#sec-4-3)).
+
+<CodeGroup>
+  <TabItem value="http" label="HTTP">
+
+```http title="Requisição"
+GET /sensor-nodes/b3f1c2a4-5d6e-4789-9012-3456789abcde HTTP/1.1
+Host: ente-privado.tld
+X-API-Key: ak_live_8f3c2b...
+X-API-Version: 1
+```
+
+  </TabItem>
+  <TabItem value="json" label="JSON">
+
+```json title="Resposta 200"
+{
+  "id": "b3f1c2a4-5d6e-4789-9012-3456789abcde",
+  "nodeType": "camera",
+  "title": "Av. Pres. Vargas, 1000 — Centro",
+  "latitude": -22.9035,
+  "longitude": -43.1808,
+  "address": {
+    "streetAddress": "Avenida Presidente Vargas",
+    "number": "1000",
+    "neighborhood": "Centro",
+    "city": "Rio de Janeiro",
+    "ibgeCityCode": "3304557",
+    "state": "RJ",
+    "postalCode": "20071-004",
+    "country": "BR"
+  },
+  "capabilities": ["live", "recorded", "lpr"],
+  "partnerName": "Ente Privado Exemplo"
+}
+```
+
+  </TabItem>
+  <TabItem value="curl" label="cURL">
+
+```bash title="Resolver um nó"
+curl "https://ente-privado.tld/sensor-nodes/b3f1c2a4-5d6e-4789-9012-3456789abcde" \
+  -H "X-API-Key: ak_live_8f3c2b..." \
+  -H "X-API-Version: 1"
+```
+
+  </TabItem>
+</CodeGroup>
+
+## Pré-carregar o manifesto
+
+Para resolver muitos eventos sem uma chamada por nó, liste o manifesto e mantenha um índice local `sensorNodeId → nó`. Filtre por `capabilities=lpr` para ficar só com os nós que produzem placa ([§4.1](/especificacao/rascunho/eixo-2/endpoints#sec-4-1), [§4.2](/especificacao/rascunho/eixo-2/payload#sec-4-2)). A listagem é paginada por página, não por cursor ([§4.1](/especificacao/rascunho/eixo-2/endpoints#sec-4-1)):
+
+| Param | Default | Restrição | Descrição |
+| --- | --- | --- | --- |
+| `page` | `1` | inteiro ≥ 1 | Número da página (1-indexed) ([§4.1](/especificacao/rascunho/eixo-2/endpoints#sec-4-1)). |
+| `pageSize` | `100` | inteiro 1..500 | Tamanho da página; o Ente Privado aceita até 500 ([§4.1](/especificacao/rascunho/eixo-2/endpoints#sec-4-1)). |
+
+<CodeGroup>
+  <TabItem value="http" label="HTTP">
+
+```http title="Requisição"
+GET /sensor-nodes?capabilities=lpr&page=1&pageSize=500 HTTP/1.1
+Host: ente-privado.tld
+X-API-Key: ak_live_8f3c2b...
+X-API-Version: 1
+```
+
+  </TabItem>
+  <TabItem value="json" label="JSON">
+
+```json title="Resposta 200 (envelope paginado)"
+{
+  "items": [
+    {
+      "id": "b3f1c2a4-5d6e-4789-9012-3456789abcde",
+      "nodeType": "camera",
+      "title": "Av. Pres. Vargas, 1000 — Centro",
+      "latitude": -22.9035,
+      "longitude": -43.1808,
+      "address": {
+        "streetAddress": "Avenida Presidente Vargas",
+        "number": "1000",
+        "neighborhood": "Centro",
+        "city": "Rio de Janeiro",
+        "ibgeCityCode": "3304557",
+        "state": "RJ",
+        "postalCode": "20071-004",
+        "country": "BR"
+      },
+      "capabilities": ["live", "recorded", "lpr"],
+      "partnerName": "Ente Privado Exemplo"
+    }
+  ],
+  "page": 1,
+  "pageSize": 500,
+  "total": 16500,
+  "totalPages": 33
+}
+```
+
+  </TabItem>
+  <TabItem value="curl" label="cURL">
+
+```bash title="Listar o manifesto"
+curl "https://ente-privado.tld/sensor-nodes?capabilities=lpr&page=1&pageSize=500" \
+  -H "X-API-Key: ak_live_8f3c2b..." \
+  -H "X-API-Version: 1"
+```
+
+  </TabItem>
+</CodeGroup>
+
+O que fazer com a resposta:
+
+<Steps>
+  <Step title="Indexe por id">
+    O `id` do item é o `sensorNodeId` que vem nos eventos; um índice por ele resolve cada evento em O(1) na hora de enriquecer.
+  </Step>
+  <Step title="Use o endereço estruturado">
+    `streetAddress`, `neighborhood`, `city`, `ibgeCityCode` (string de 7 dígitos), `state` e `country` são obrigatórios; `number`, `complement` e `postalCode` (`NNNNN-NNN`) são opcionais ([§4.4](/especificacao/rascunho/eixo-2/payload#sec-4-4)). Use-os para localizar e agrupar eventos por ponto, bairro ou município.
+  </Step>
+  <Step title="Itere as páginas">
+    Continue até `page == totalPages` ([§4.1](/especificacao/rascunho/eixo-2/endpoints#sec-4-1)).
+  </Step>
+  <Step title="Persista o partnerName">
+    O Ente Público persiste `partnerName`, base para atribuir a contrapartida à rede de origem ([§4.2](/especificacao/rascunho/eixo-2/payload#sec-4-2)).
+  </Step>
+</Steps>
+
+## Erros relevantes
+
+| `type` | HTTP | Quando |
+| --- | --- | --- |
+| `sensor-node-not-found` | 404 | `{id}` não corresponde a nenhum sensor node ([§4.3](/especificacao/rascunho/eixo-2/payload#sec-4-3)). |
+| `rate_limited` | 429 | Na listagem, acima de 60 req/min por key ([§4.1](/especificacao/rascunho/eixo-2/endpoints#sec-4-1)); respeite `Retry-After`. |
+| `rate_limited` | 429 | No detalhe do nó, acima de 120 req/min por key ([§4.3](/especificacao/rascunho/eixo-2/payload#sec-4-3)); respeite `Retry-After`. |
+
+## Problemas comuns
+
+<AccordionGroup>
+  <Accordion title="Recebo 429 ao resolver muitos eventos">
+    Cada evento resolvido com `GET /sensor-nodes/{id}` conta no limite por key ([§4.3](/especificacao/rascunho/eixo-2/payload#sec-4-3)). Reaproveite a resposta dentro da janela de cache e prefira o manifesto pré-carregado ([§4.1](/especificacao/rascunho/eixo-2/endpoints#sec-4-1)).
+  </Accordion>
+  <Accordion title="O número aparece dentro de streetAddress">
+    Isso viola a estrutura: o `number` não se repete no logradouro, e cada campo carrega um único dado ([§4.4](/especificacao/rascunho/eixo-2/payload#sec-4-4)). Reporte ao Ente Privado.
+  </Accordion>
+  <Accordion title="Um nó do evento não está no manifesto">
+    Consulte o nó diretamente: se `{id}` não existe, o Ente Privado responde `404` com `sensor-node-not-found` ([§4.3](/especificacao/rascunho/eixo-2/payload#sec-4-3)).
+  </Accordion>
+</AccordionGroup>
+
+## Próximos passos
+
+<Cards>
+  <Card title="Checklist" icon="check" href="/docs/implementar/leituras-de-placa/checklist">
+    Confira a implementação item a item.
+  </Card>
+  <Card title="Endpoints de sensor nodes" icon="spec" href="/especificacao/rascunho/eixo-2/endpoints">
+    A norma completa do Eixo 2.
+  </Card>
+</Cards>

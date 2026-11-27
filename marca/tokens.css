@@ -1,0 +1,62 @@
+/*
+ * Design tokens — Protocolo Aberto Brasileiro de Integração Público-Privado para Segurança Pública (PABIP)
+ * Fonte única de verdade: MARCA.md
+ * Não editar valores aqui sem atualizar MARCA.md e marca/tokens.json.
+ */
+
+:root {
+  /* Cor — marca (guia da designer) */
+  --color-grafite: #0F1412;
+  --color-verde-no: #1B6B44;
+  --color-verde-ativo: #C7F04B;
+
+  /* Cor — apoio (mantidas do manual anterior; não definidas no guia da designer) */
+  --color-cinza-estrutura: #5B6472;
+  --color-nevoa: #EEF2EE;
+  --color-branco: #FFFFFF;
+  --color-ambar-atencao: #D98A12;
+  --color-vermelho-erro: #C2362F;
+
+  /* Família tipográfica */
+  --font-display: "Space Grotesk", system-ui, sans-serif;
+  --font-sans: "Poppins", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+
+  /* Peso */
+  --font-weight-light: 300;
+  --font-weight-regular: 400;
+  --font-weight-bold: 700;
+
+  /* Tamanho de fonte */
+  --font-size-xs: 12px;
+  --font-size-sm: 14px;
+  --font-size-base: 16px;
+  --font-size-h3: 20px;
+  --font-size-h2: 24px;
+  --font-size-h1: 32px;
+  --font-size-display: 40px;
+
+  /* Altura de linha */
+  --line-height-display: 1.1;
+  --line-height-h1: 1.15;
+  --line-height-h2: 1.25;
+  --line-height-h3: 1.3;
+  --line-height-base: 1.6;
+  --line-height-sm: 1.5;
+  --line-height-xs: 1.4;
+
+  /* Raio */
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 16px;
+  --radius-pill: 999px;
+
+  /* Espaçamento */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-12: 48px;
+}

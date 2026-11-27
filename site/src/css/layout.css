@@ -1,0 +1,495 @@
+/*
+ * Layout inspirado no site do MCP (subetapa 2.2; doc 01 §1.2-§1.4; doc 03 §1.4).
+ * Só var(--color-*), var(--ifm-*) e var(--pabip-*) (cores definidas em brand.css);
+ * check-contrast falha se houver hex/rgb/hsl aqui.
+ *
+ * Medidas do MCP: header 4rem (+ linha de abas), max-width 92rem, sidebar 18rem,
+ * conteúdo ~42rem, TOC 19rem; TOC a partir de 1280px.
+ * Limite conhecido: a sidebar aparece a partir de 997px, não 1024px, porque o
+ * Docusaurus fixa 996px em JS (useWindowSize) para trocar menu móvel/sidebar.
+ */
+
+:root:root {
+  --doc-sidebar-width: 18rem;
+  --pabip-max-width: 92rem;
+  --pabip-header-row: 4rem;
+  --pabip-tabs-row: 3rem;
+  --pabip-content-width: 42rem;
+  --pabip-toc-width: 19rem;
+  --ifm-navbar-height: var(--pabip-header-row);
+  --ifm-navbar-padding-vertical: 0;
+  --ifm-navbar-shadow: none;
+  --ifm-navbar-item-padding-horizontal: var(--space-3);
+  --ifm-toc-padding-vertical: 0;
+  --ifm-menu-link-padding-vertical: var(--space-2);
+}
+
+@media (min-width: 997px) {
+  :root:root {
+    --ifm-navbar-height: calc(var(--pabip-header-row) + var(--pabip-tabs-row));
+  }
+}
+
+/* ---------- Acessibilidade transversal ---------- */
+
+:focus-visible {
+  outline: 2px solid var(--pabip-focus-ring);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+
+/* Link "Pular para o conteúdo" (nativo do Docusaurus) visível ao focar. */
+[class*='skipToContent']:focus {
+  background-color: var(--ifm-background-color);
+  color: var(--ifm-link-color);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ---------- Header: 2 linhas (logo, versão, busca, tema / abas) ---------- */
+
+.navbar {
+  border-bottom: 1px solid var(--pabip-divider-color);
+  padding-inline: var(--space-4);
+}
+
+.navbar__inner {
+  max-width: var(--pabip-max-width);
+  margin-inline: auto;
+  min-height: var(--pabip-header-row);
+}
+
+.navbar__brand {
+  height: var(--pabip-header-row);
+}
+
+.navbar__logo {
+  height: 2rem;
+}
+
+@media (max-width: 996.98px) {
+  .navbar__toggle {
+    min-width: 44px;
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+}
+
+.navbar-sidebar__close,
+.navbar__toggle {
+  color: var(--ifm-navbar-link-color);
+}
+
+/* Busca local (Fase 5; @easyops-cn/docusaurus-search-local) no lugar do
+   placeholder da 2.2: mesma caixa (borda, raio, altura, ⌘K à direita). Só tokens. */
+.pabip-search-item .navbar__search-input,
+.navbar__search .navbar__search-input {
+  height: 2.25rem;
+  width: 14rem;
+  padding: 0 var(--space-12) 0 2.25rem;
+  border: 1px solid var(--pabip-divider-color);
+  border-radius: var(--radius-md);
+  background-color: var(--ifm-background-color);
+  color: var(--ifm-font-color-base);
+  font: inherit;
+  font-size: var(--font-size-sm);
+}
+
+.navbar__search .navbar__search-input::placeholder {
+  color: var(--ifm-color-content-secondary);
+  opacity: 1;
+}
+
+.navbar__search .navbar__search-input:focus {
+  outline: 2px solid var(--pabip-focus-ring);
+  outline-offset: 2px;
+}
+
+.navbar__search svg[aria-hidden='true'] {
+  color: var(--ifm-color-content-secondary);
+}
+
+.navbar__search kbd {
+  font-size: var(--font-size-xs);
+  border: 1px solid var(--pabip-divider-color);
+  background: transparent;
+  box-shadow: none;
+  color: var(--ifm-color-content-secondary);
+}
+
+
+@media (max-width: 576px) {
+  .navbar__search .navbar__search-input:not(:focus) {
+    width: 2.25rem;
+    padding-right: 0;
+  }
+}
+
+.navbar__search [role='listbox'] mark {
+  background: transparent;
+  color: var(--search-local-highlight-color);
+  font-weight: var(--font-weight-bold);
+}
+
+@media (min-width: 997px) {
+  .navbar {
+    height: auto;
+    padding-inline: var(--space-8);
+  }
+
+  .navbar__inner {
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-start;
+  }
+
+  /* Os dois grupos de itens viram filhos diretos do flex para reordenar. */
+  .navbar__inner > .navbar__items {
+    display: contents;
+  }
+
+  .navbar__brand {
+    order: 0;
+    margin-right: var(--space-4);
+  }
+
+  .navbar__items--right > .dropdown,
+  .navbar__items--right > .pabip-version {
+    order: 1;
+  }
+
+  .navbar__items--right > .pabip-search-item {
+    order: 2;
+    margin-left: auto;
+  }
+
+  .navbar__items--right > :not(.dropdown):not(.pabip-version):not(.pabip-search-item) {
+    order: 3;
+  }
+
+  /* Quebra de linha antes das abas. */
+  .navbar__inner::after {
+    content: '';
+    order: 4;
+    flex-basis: 100%;
+    height: 0;
+  }
+
+  /* Linha 2: as 4 abas de topo. */
+  .navbar__items:not(.navbar__items--right) > .navbar__link {
+    order: 5;
+    height: var(--pabip-tabs-row);
+    display: inline-flex;
+    align-items: center;
+    padding-inline: 0;
+    margin-right: var(--space-6);
+    font-family: var(--font-display);
+    font-weight: var(--font-weight-bold);
+    font-size: var(--font-size-sm);
+    border-bottom: 2px solid transparent;
+  }
+
+  .navbar__items:not(.navbar__items--right) > .navbar__link--active {
+    color: var(--pabip-tab-active-color);
+    border-bottom-color: var(--pabip-tab-active-color);
+  }
+}
+
+/* ---------- Grade de 3 colunas ---------- */
+
+.main-wrapper {
+  width: 100%;
+  max-width: var(--pabip-max-width);
+  margin-inline: auto;
+}
+
+/* Sidebar */
+.theme-doc-sidebar-container {
+  /* MCP: sidebar sem borda lateral. */
+  border-right: 0 !important;
+}
+
+.theme-doc-sidebar-menu {
+  font-size: var(--font-size-sm);
+}
+
+.menu {
+  padding: var(--space-6) var(--space-4);
+}
+
+.menu__link {
+  color: var(--ifm-menu-color);
+  font-weight: var(--font-weight-light);
+  border-radius: var(--radius-md);
+  line-height: var(--line-height-sm);
+  padding-block: calc(var(--space-1) * 1.5);
+}
+
+.menu__list-item:not(:first-child) {
+  margin-top: var(--space-1);
+}
+
+.menu__link:hover {
+  color: var(--ifm-menu-color);
+}
+
+.menu__link--active:not(.menu__link--sublist) {
+  color: var(--ifm-menu-color-active);
+  font-weight: 600; /* P-4 */
+  background: var(--ifm-menu-color-background-active);
+}
+
+[data-theme='dark'] .menu__link--active:not(.menu__link--sublist) {
+  box-shadow: inset 2px 0 0 var(--ifm-menu-color-active);
+}
+
+/* Fase 6 (revisão 5): a categoria que contém a página ativa não repete o
+   destaque do item ativo (no escuro ficavam dois contornos verdes). */
+html[data-theme] .menu__list-item-collapsible > .menu__link--active {
+  background: transparent;
+  box-shadow: none;
+}
+
+[data-theme='dark'] .menu__link:hover {
+  text-decoration: underline;
+}
+
+/* Grupos de topo não colapsáveis = rótulos de seção, como no MCP. */
+.theme-doc-sidebar-item-category-level-1:not(.menu__list-item--collapsed) > .menu__list-item-collapsible:not(:has(.menu__caret)) {
+  pointer-events: none;
+}
+
+.theme-doc-sidebar-item-category-level-1 > .menu__list-item-collapsible > .menu__link {
+  font-family: var(--font-display);
+  font-weight: var(--font-weight-bold);
+  color: var(--ifm-heading-color);
+  background: transparent;
+}
+
+.menu__list-item.theme-doc-sidebar-item-category-level-1:not(:first-child) {
+  margin-top: var(--space-6);
+}
+
+/* MCP: itens de um grupo de topo alinhados ao rótulo (sem recuo). */
+.theme-doc-sidebar-item-category-level-1 > .menu__list {
+  padding-left: 0;
+}
+
+.menu__list .menu__list {
+  margin-top: var(--space-1);
+}
+
+/* Subgrupo colapsável: chevron herda a cor do texto. */
+.menu__caret::before,
+.menu__link--sublist-caret::after {
+  background-color: currentColor;
+  mask: var(--ifm-menu-link-sublist-icon) 50% / 2rem 2rem no-repeat;
+  -webkit-mask: var(--ifm-menu-link-sublist-icon) 50% / 2rem 2rem no-repeat;
+  background-image: none;
+}
+
+/* Conteúdo */
+/* Link no texto não pode depender só da cor (WCAG 1.4.1; axe link-in-text-block). */
+.markdown a:not(.hash-link) {
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+.markdown table:focus-visible {
+  outline-offset: 0;
+}
+
+.theme-doc-markdown h1 {
+  font-size: var(--font-size-h1);
+  line-height: var(--line-height-h1);
+  letter-spacing: -0.01em;
+}
+
+.pabip-eyebrow {
+  margin: 0 0 var(--space-2);
+  color: var(--pabip-eyebrow-color);
+  font-family: var(--font-display);
+  font-weight: var(--font-weight-bold);
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-sm);
+}
+
+@media (min-width: 997px) {
+  .docs-wrapper main > .container {
+    padding-inline: var(--space-8);
+    max-width: none;
+  }
+
+  main .row > [class*='docItemCol'] {
+    max-width: none;
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  /* +2rem sobre o .padding-top--md (1rem, !important em @layer, não sobrescrevível):
+     eyebrow a ~3rem do header, como no MCP. */
+  [class*='docItemContainer'] {
+    padding-top: var(--space-8);
+    max-width: var(--pabip-content-width);
+    margin-inline: auto;
+  }
+}
+
+/* TOC: coluna de 19rem só a partir de 1280px; entre 997 e 1279px não há TOC
+   (como no MCP). Abaixo de 997px fica o "Nesta página" recolhível nativo. */
+main .row > .col--3 {
+  display: none;
+}
+
+@media (min-width: 1280px) {
+  main .row > .col--3 {
+    display: block;
+    flex: 0 0 var(--pabip-toc-width);
+    max-width: var(--pabip-toc-width);
+    padding-left: var(--space-8);
+  }
+}
+
+.pabip-toc {
+  position: sticky;
+  top: calc(var(--ifm-navbar-height) + var(--space-8));
+  max-height: calc(100vh - var(--ifm-navbar-height) - var(--space-8) * 2);
+  overflow-y: auto;
+  font-size: var(--font-size-sm);
+}
+
+.pabip-toc > .theme-doc-toc-desktop {
+  position: static;
+  max-height: none;
+  overflow: visible;
+  border-left: 0;
+}
+
+.pabip-toc__title {
+  margin: 0 0 var(--space-3);
+  font-family: var(--font-display);
+  font-weight: var(--font-weight-bold);
+  font-size: var(--font-size-sm);
+  color: var(--ifm-heading-color);
+}
+
+.table-of-contents {
+  padding-left: 0;
+  font-size: var(--font-size-sm);
+}
+
+.table-of-contents__link {
+  color: var(--ifm-toc-link-color);
+  /* 2.3: alvo ≥ 24px (WCAG 2.5.8; axe target-size com H2 curtos consecutivos). */
+  display: inline-block;
+  min-height: 1.5rem;
+  line-height: 1.5rem;
+}
+
+.table-of-contents__link:hover,
+.table-of-contents__link--active {
+  color: var(--ifm-link-color);
+}
+
+.table-of-contents__link--active {
+  font-weight: 600; /* P-4 */
+}
+
+/* Paginação: rótulo curto (pagination_label), como o MCP. */
+.pagination-nav {
+  margin-top: var(--space-12);
+}
+
+.pagination-nav__link {
+  border-color: var(--pabip-divider-color);
+}
+
+.pagination-nav__link:hover {
+  border-color: var(--ifm-link-color);
+}
+
+.pagination-nav__sublabel {
+  color: var(--ifm-color-content-secondary);
+}
+
+/* Rodapé enxuto (MCP: só uma linha, border-top). */
+.footer {
+  border-top: 1px solid var(--pabip-divider-color);
+  background-color: var(--ifm-background-color);
+  padding-block: var(--space-6);
+  font-size: var(--font-size-sm);
+}
+
+.footer .container {
+  max-width: var(--pabip-max-width);
+}
+
+.footer__link-item {
+  color: var(--ifm-color-content-secondary);
+}
+
+.footer__copyright {
+  color: var(--ifm-color-content-secondary);
+}
+
+/* Mobile: alvos de toque ≥ 44px no menu (doc 03 §5.1). */
+@media (max-width: 996.98px) {
+  .navbar-sidebar .menu__link,
+  .navbar-sidebar .menu__caret,
+  .navbar-sidebar__back,
+  .navbar-sidebar__brand .clean-btn {
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+  }
+
+  .navbar-sidebar__close {
+    min-width: 44px;
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+}
+
+/* Diagramas Mermaid (cores via themeCSS + estas variáveis). */
+.docusaurus-mermaid-container {
+  --pabip-mermaid-fill: var(--color-nevoa);
+  --pabip-mermaid-stroke: var(--color-verde-no);
+  --pabip-mermaid-text: var(--color-grafite);
+  --pabip-mermaid-line: var(--color-grafite);
+  margin-block: var(--space-6);
+  text-align: center;
+}
+
+[data-theme='dark'] .docusaurus-mermaid-container {
+  --pabip-mermaid-fill: var(--color-grafite);
+  --pabip-mermaid-stroke: var(--color-verde-ativo);
+  --pabip-mermaid-text: var(--color-branco);
+  --pabip-mermaid-line: var(--color-branco);
+}
+
+/* 3.2 (revisão 3.1): identificadores em `code` nas tabelas não quebram no hífen;
+   a tabela já rola na horizontal (focusable-tables). */
+.markdown td code {
+  white-space: nowrap;
+}
+
+/* Fase 6 (QA, CLS): o botão "Nesta página" (TOC móvel) usava line-height "normal",
+   que depende das métricas da fonte; quando a Poppins termina de decodificar a altura
+   mudava 5 px e empurrava a página (CLS 0,13 no Lighthouse mobile). Altura de linha
+   explícita = mesma altura com qualquer fonte. */
+.theme-doc-toc-mobile > button {
+  line-height: var(--ifm-line-height-base);
+}

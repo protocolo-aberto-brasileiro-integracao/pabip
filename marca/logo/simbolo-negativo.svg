@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 90.700 90.700" width="96" height="96" role="img" aria-label="PABIP — símbolo negativo">
+  <title>PABIP — símbolo negativo</title>
+  <!-- Versão para fundo escuro: mesmo símbolo, sobre Grafite, com margem de proteção
+       igual à distância entre dois nós da grade. -->
+  <rect width="90.700" height="90.700" rx="18.893" fill="#0F1412"/>
+  <g transform="translate(20.615 17.763000000000023)">
+    <path d="M4.124 27.587H45.354M24.739 6.972V48.202" fill="none" stroke="#1B6B44" stroke-width="3.092" stroke-linecap="butt"/>
+    <g fill="#1B6B44">
+      <circle cx="4.124" cy="6.972" r="4.123"/>
+      <circle cx="4.124" cy="27.587" r="4.123"/>
+      <circle cx="4.124" cy="48.202" r="4.123"/>
+      <circle cx="24.739" cy="6.972" r="4.123"/>
+      <circle cx="24.739" cy="48.202" r="4.123"/>
+      <circle cx="45.354" cy="6.972" r="4.123"/>
+      <circle cx="45.354" cy="27.587" r="4.123"/>
+      <circle cx="45.354" cy="48.202" r="4.123"/>
+    </g>
+    <circle cx="24.739" cy="27.587" r="8.246" fill="#C7F04B"/>
+  </g>
+</svg>

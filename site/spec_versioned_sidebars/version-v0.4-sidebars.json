@@ -1,0 +1,86 @@
+{
+  "spec": [
+    "index",
+    "mudancas",
+    {
+      "type": "category",
+      "label": "Base do protocolo",
+      "collapsible": false,
+      "items": [
+        "base/vocabulario-normativo",
+        "base/glossario",
+        "base/versionamento",
+        "base/erros",
+        "base/perfis-de-conformidade"
+      ]
+    },
+    {
+      "type": "category",
+      "label": "Eixo 1 · Autenticação",
+      "collapsible": false,
+      "items": [
+        "eixo-1/modelo-unico",
+        "eixo-1/consumo",
+        "eixo-1/publicacao",
+        "eixo-1/escopos"
+      ]
+    },
+    {
+      "type": "category",
+      "label": "Eixo 2 · Sensor Nodes",
+      "collapsible": false,
+      "items": [
+        "eixo-2/endpoints",
+        "eixo-2/payload"
+      ]
+    },
+    {
+      "type": "category",
+      "label": "Eixo 3 · Vídeo",
+      "collapsible": false,
+      "items": [
+        "eixo-3/sessao-de-playback",
+        "eixo-3/catalogo",
+        "eixo-3/qualidade-e-sla"
+      ]
+    },
+    {
+      "type": "category",
+      "label": "Eixo 4 · Analíticos de Imagem",
+      "collapsible": false,
+      "items": [
+        "eixo-4/transporte",
+        "eixo-4/envelope-e-evento",
+        "eixo-4/dados-por-batchtype",
+        "eixo-4/detalhe-do-evento",
+        "eixo-4/separacao-deteccao-identificacao"
+      ]
+    },
+    {
+      "type": "category",
+      "label": "Eixo 5 · Contrapartida",
+      "collapsible": false,
+      "items": [
+        "eixo-5/contrapartida"
+      ]
+    },
+    {
+      "type": "category",
+      "label": "Camadas transversais",
+      "collapsible": false,
+      "items": [
+        "transversais/lgpd",
+        "transversais/slo"
+      ]
+    },
+    {
+      "type": "category",
+      "label": "Referência",
+      "collapsible": false,
+      "items": [
+        "referencia/erros",
+        "referencia/openapi-leituras-de-placa"
+      ]
+    }
+  ]
+}

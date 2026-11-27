@@ -1,0 +1,63 @@
+---
+title: Visão geral da arquitetura
+sidebar_label: Arquitetura
+description: Os dois entes do PABIP, os cinco eixos de integração e em que sentido cada fluxo trafega.
+normative: false
+---
+
+import EscopoTecnico from '../_protocolo/escopo-tecnico.md';
+
+O PABIP liga duas partes — o **Ente Privado**, que opera câmeras e sensores, e o **Ente Público**, que recebe os dados e age — por meio de cinco eixos de integração. Esta página mostra o desenho geral: o [escopo técnico](#escopo-técnico) nas palavras do protocolo, [os sentidos do fluxo](#os-sentidos-do-fluxo) entre os dois entes e [onde cada eixo vira regra](#eixos-perfis-e-onde-ler-a-norma) na Especificação.
+
+Para o papel de cada ente em detalhe, veja [Entes e fluxos](/docs/sobre/entes-e-fluxos).
+
+## Escopo Técnico
+
+<EscopoTecnico />
+
+## Os sentidos do fluxo
+
+Os eixos não trafegam todos na mesma direção. O consumo de sensor nodes, vídeo e detalhe de evento parte do Ente Público para o Ente Privado; a publicação de detecções parte do Ente Privado para o Ente Público; e a contrapartida volta do Ente Público para o Ente Privado.
+
+```mermaid
+flowchart LR
+  PUB["Ente Público<br/>(prefeitura, polícia, guarda)"]
+  PRIV["Ente Privado<br/>(opera câmeras e sensores)"]
+  PUB -- "Eixo 2 · consulta sensor nodes" --> PRIV
+  PUB -- "Eixo 3 · abre sessão de vídeo" --> PRIV
+  PUB -- "Eixo 4 · consulta detalhe do evento" --> PRIV
+  PRIV -- "Eixo 4 · publica batches de detecções" --> PUB
+  PUB -- "Eixo 5 · devolve contrapartida" --> PRIV
+```
+
+Descrição do diagrama: o Ente Público consulta sensor nodes, abre sessões de vídeo e consulta o detalhe de eventos no Ente Privado; o Ente Privado publica batches de detecções no Ente Público; o Ente Público devolve a contrapartida ao Ente Privado. Todos os fluxos usam o mesmo modelo de autenticação do Eixo 1.
+
+Em todos os sentidos vale **um único modelo de autenticação**: a parte que origina a requisição apresenta uma API key emitida pela parte que expõe o endpoint, sobre TLS ([§3.1](/especificacao/rascunho/eixo-1/modelo-unico#sec-3-1)). A tabela de escopos de cada fluxo está em [§3.4](/especificacao/rascunho/eixo-1/escopos#sec-3-4).
+
+## Eixos, perfis e onde ler a norma
+
+Uma implementação não precisa cobrir todos os eixos. Ela declara **perfis de conformidade**, e a conformidade é avaliada perfil a perfil ([§2](/especificacao/rascunho/base/perfis-de-conformidade#sec-2)).
+
+| Eixo | Perfis relacionados | Onde ler a norma |
+| --- | --- | --- |
+| 1 · Autenticação | Base de todos os perfis | [Modelo único](/especificacao/rascunho/eixo-1/modelo-unico), [Consumo](/especificacao/rascunho/eixo-1/consumo), [Publicação](/especificacao/rascunho/eixo-1/publicacao), [Escopos](/especificacao/rascunho/eixo-1/escopos) |
+| 2 · Sensor Nodes | `sensor-nodes` | [Endpoints e paginação](/especificacao/rascunho/eixo-2/endpoints), [Payload e endereço](/especificacao/rascunho/eixo-2/payload) |
+| 3 · Vídeo | `video-live`, `video-recorded` | [Sessão de playback](/especificacao/rascunho/eixo-3/sessao-de-playback), [Catálogo](/especificacao/rascunho/eixo-3/catalogo), [Qualidade e SLA](/especificacao/rascunho/eixo-3/qualidade-e-sla) |
+| 4 · Analíticos de Imagem | `image-analytics-plates`, `image-analytics-faces` | [Transporte](/especificacao/rascunho/eixo-4/transporte), [Envelope e evento](/especificacao/rascunho/eixo-4/envelope-e-evento), [Dados por batchType](/especificacao/rascunho/eixo-4/dados-por-batchtype), [Detalhe do evento](/especificacao/rascunho/eixo-4/detalhe-do-evento) |
+| 5 · Contrapartida | `feedback` | [Contrapartida](/especificacao/rascunho/eixo-5/contrapartida) |
+| Transversais | Todos | [LGPD by design](/especificacao/rascunho/transversais/lgpd), [SLO mínimo](/especificacao/rascunho/transversais/slo) |
+
+:::note
+Esta página é **informativa**. O texto da seção "Escopo Técnico" é reproduzido na íntegra do documento do protocolo; o diagrama e a tabela são resumos. Em caso de dúvida, vale a [Especificação](/especificacao/rascunho/).
+:::
+
+## Próximos passos
+
+<Cards>
+  <Card title="Entes e fluxos" icon="cycle" href="/docs/sobre/entes-e-fluxos">
+    Quem expõe cada endpoint, quem emite cada credencial.
+  </Card>
+  <Card title="Perfis e capacidades" icon="check" href="/docs/sobre/perfis-e-capacidades">
+    O que uma implementação declara e o que cada nó oferece.
+  </Card>
+</Cards>

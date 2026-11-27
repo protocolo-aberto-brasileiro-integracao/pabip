@@ -1,0 +1,14 @@
+{
+  "versao": "v0.4",
+  "fonte": "PROTOCOLO.md",
+  "sha256": "038aea198aa566edf38db5146827d4c423e2fada3ae323d54c32e49cdd87e0cf",
+  "bytes": 64977,
+  "linhas": 1074,
+  "manifesto": "page-map.yaml",
+  "manifesto_sha256": "5a786a0049989ebf58d63ad6fcc9523553ccd2f01e0921f0e686fcb3fe8b7fd0",
+  "openapi": "spec/openapi/pabip-recebendo-leituras-de-placa.openapi.yaml",
+  "openapi_sha256": "4170c0315d27466792aaf9f295266832decd55ef45ad8230a6f73097f94057ef",
+  "git": null,
+  "nota": "Repositório sem commits/tags no momento do snapshot (doc 03 R9): a origem é o arquivo atual, identificado pelo sha256. O Preâmbulo não é versionado (D-21): as páginas editoriais seguem a fonte atual.",
+  "paginas": 26
+}

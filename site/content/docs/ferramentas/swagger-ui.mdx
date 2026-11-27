@@ -1,0 +1,45 @@
+---
+title: Testar a API com o Swagger UI
+sidebar_label: Swagger UI
+description: Explore no navegador os quatro endpoints do recebimento de leituras de placa e baixe o arquivo OpenAPI.
+normative: false
+---
+
+O Swagger UI abaixo mostra a referência OpenAPI dos endpoints usados para [receber leituras de placa](/docs/implementar/leituras-de-placa/visao-geral): o webhook que o Ente Público expõe e os endpoints opcionais do Ente Privado que ele consome. Veja [como usar](#como-usar) e [o que está publicado](#o-que-está-publicado).
+
+<ApiEmbed html="pabip-recebendo-leituras-de-placa.html" yaml="pabip-recebendo-leituras-de-placa.openapi.yaml" title="Swagger UI: recebendo leituras de placa (Ente Público)" />
+
+## Como usar
+
+<Steps>
+  <Step title="Escolha o servidor">
+    Em **Servers**, escolha `ente-publico.tld` para o webhook ou `ente-privado.tld` para os endpoints que você consome, e troque pelo host real de cada parte.
+  </Step>
+  <Step title="Informe a key">
+    Em **Authorize**, informe a API key do sentido que vai testar: a que você emitiu (webhook) ou a que o Ente Privado emitiu para você (detalhe e sensor nodes) ([§3.1](/especificacao/rascunho/eixo-1/modelo-unico#sec-3-1)).
+  </Step>
+  <Step title="Experimente">
+    Use **Try it out** em cada operação. O header `X-API-Version: 1` já vem preenchido ([§1.3](/especificacao/rascunho/base/versionamento#sec-1-3)).
+  </Step>
+</Steps>
+
+:::warning
+**Try it out** faz a requisição a partir do seu navegador para o host escolhido. Não use keys de produção em máquinas compartilhadas, e lembre que o servidor de destino precisa aceitar CORS.
+:::
+
+## O que está publicado
+
+- O arquivo OpenAPI é uma **cópia** de `swagger/pabip-recebendo-leituras-de-placa.openapi.yaml`, feita no build do site. Na cópia, `servers` traz só os placeholders `ente-publico.tld` e `ente-privado.tld`; nenhum host de ente privado específico é publicado.
+- A página do Swagger UI é autocontida: estilos, script e a especificação vão no próprio arquivo, sem CDN.
+- O OpenAPI é **informativo**. Em caso de diferença, vale a Especificação; o resumo dos endpoints com as seções normativas está em [OpenAPI · Leituras de placa](/especificacao/rascunho/referencia/openapi-leituras-de-placa).
+
+## Próximos passos
+
+<Cards>
+  <Card title="Receber leituras de placa" icon="scan" href="/docs/implementar/leituras-de-placa/visao-geral">
+    O guia passo a passo que usa estes endpoints.
+  </Card>
+  <Card title="OpenAPI · Leituras de placa" icon="spec" href="/especificacao/rascunho/referencia/openapi-leituras-de-placa">
+    Os endpoints com escopo, respostas e seções normativas.
+  </Card>
+</Cards>

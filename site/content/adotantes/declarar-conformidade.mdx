@@ -1,0 +1,50 @@
+---
+title: Como declarar conformidade por perfil
+sidebar_label: Declarar conformidade
+description: Como um ente privado declara, na própria documentação pública, os perfis do PABIP que implementa, e como o ente público usa essa declaração.
+normative: false
+---
+
+O PABIP não é adotado em bloco. Um ente privado **declara cada perfil que implementa na sua documentação pública**, e os entes públicos consomem apenas o que está declarado. A conformidade é avaliada **por perfil** ([§2](/especificacao/rascunho/base/perfis-de-conformidade#sec-2)).
+
+## Os perfis
+
+| Perfil | Cobre | Página da norma |
+| --- | --- | --- |
+| `sensor-nodes` | Manifesto de nós tipo `camera` | [Eixo 2 · Endpoints](/especificacao/rascunho/eixo-2/endpoints) |
+| `video-live` | Streaming ao vivo | [Eixo 3 · Sessão de playback](/especificacao/rascunho/eixo-3/sessao-de-playback) |
+| `video-recorded` | Histórico e catálogo de descoberta | [Eixo 3 · Catálogo](/especificacao/rascunho/eixo-3/catalogo) |
+| `image-analytics-plates` | Batches de placa e detalhe de evento | [Eixo 4 · Transporte](/especificacao/rascunho/eixo-4/transporte) |
+| `image-analytics-faces` | Batches de face e detalhe de evento | [Eixo 4 · Transporte](/especificacao/rascunho/eixo-4/transporte) |
+| `feedback` | Contrapartida agregada de resultados | [Eixo 5 · Contrapartida](/especificacao/rascunho/eixo-5/contrapartida) |
+
+A coluna "Cobre" resume a tabela de [§2](/especificacao/rascunho/base/perfis-de-conformidade#sec-2), que também traz as **dependências** entre perfis (os dois perfis de vídeo dependem de `sensor-nodes`). A regra das dependências vale para quem declara e para quem consome; leia-a na própria [§2](/especificacao/rascunho/base/perfis-de-conformidade#sec-2).
+
+## O que a declaração contém
+
+Uma boa declaração responde, para quem vai integrar:
+
+- **Quais perfis** são implementados, pelo identificador exato da tabela acima.
+- **Qual versão** da Especificação a declaração segue (hoje, o [Rascunho (v0.5)](/especificacao/rascunho/)). A relação entre a versão do documento e o header de versão do contrato está em [Versionamento](/docs/sobre/versionamento).
+- **Onde** estão a documentação e os endpoints de cada perfil.
+
+O formato da declaração não é padronizado pela Especificação.
+
+## Compatibilidade declarada, não certificação
+
+A declaração é do próprio ente. Ela afirma **compatibilidade declarada**, não uma certificação emitida: nenhuma autoridade aprova implementações do PABIP, e nada no site, nos selos ou na lista de adotantes deve sugerir o contrário.
+
+:::note
+Esta página é **informativa**. O que cada perfil exige está na [Especificação](/especificacao/rascunho/).
+:::
+
+## Próximos passos
+
+<Cards>
+  <Card title="Selos" icon="spec" href="/adotantes/selos">
+    Um selo de conformidade por perfil declarado.
+  </Card>
+  <Card title="Perfis e capacidades" icon="sensor" href="/docs/sobre/perfis-e-capacidades">
+    Perfil é da implementação; capability é do nó.
+  </Card>
+</Cards>

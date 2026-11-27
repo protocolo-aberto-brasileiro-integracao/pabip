@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 49.47 49.47" width="96" height="96" role="img" aria-label="PABIP — símbolo">
+  <title>PABIP — símbolo</title>
+  <!-- Grade 3x3 de nós: oito nós Verde Nó ao redor de um nó central Verde Ativo,
+       ligado aos quatro nós das bordas. Geometria extraída do vetor do guia de marca da designer. -->
+  <g transform="translate(0 -2.8519999999999754)">
+    <path d="M4.124 27.587H45.354M24.739 6.972V48.202" fill="none" stroke="#1B6B44" stroke-width="3.092" stroke-linecap="butt"/>
+    <g fill="#1B6B44">
+      <circle cx="4.124" cy="6.972" r="4.123"/>
+      <circle cx="4.124" cy="27.587" r="4.123"/>
+      <circle cx="4.124" cy="48.202" r="4.123"/>
+      <circle cx="24.739" cy="6.972" r="4.123"/>
+      <circle cx="24.739" cy="48.202" r="4.123"/>
+      <circle cx="45.354" cy="6.972" r="4.123"/>
+      <circle cx="45.354" cy="27.587" r="4.123"/>
+      <circle cx="45.354" cy="48.202" r="4.123"/>
+    </g>
+    <circle cx="24.739" cy="27.587" r="8.246" fill="#C7F04B"/>
+  </g>
+</svg>

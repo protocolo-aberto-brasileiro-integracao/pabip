@@ -1,0 +1,56 @@
+---
+title: Checklist de implementação
+sidebar_label: Checklist
+description: Lista de verificação para o Ente Público que recebe leituras de placa, com a referência rápida dos endpoints, escopos e limites.
+normative: false
+---
+
+Use esta lista para conferir, item a item, a implementação antes de combinar a entrada em produção com o Ente Privado. Cada item remete à seção da Especificação que decide. No fim, a [referência rápida](#referência-rápida) resume endpoints, escopos e limites.
+
+## Checklist
+
+### Recebimento (você expõe)
+
+- Emiti ao Ente Privado uma API key, entregue por canal seguro, com o escopo `image-analytics:plate:write` ([§3.3](/especificacao/rascunho/eixo-1/publicacao#sec-3-3), [§3.4](/especificacao/rascunho/eixo-1/escopos#sec-3-4)).
+- Exijo `X-API-Key` em toda requisição, sobre TLS, e nunca registro a key em log, só um derivado ([§3.1](/especificacao/rascunho/eixo-1/modelo-unico#sec-3-1)).
+- Valido o envelope: `batchCount` igual a `events.length`, `batchType: "plate"` homogêneo, cardinalidade entre 1 e 500 ([§6.2](/especificacao/rascunho/eixo-4/envelope-e-evento#sec-6-2), [§6.1](/especificacao/rascunho/eixo-4/transporte#sec-6-1)).
+- Respondo `202` com `batchId` e `acceptedCount`, ou rejeito o batch inteiro com `4xx` ([§6.1](/especificacao/rascunho/eixo-4/transporte#sec-6-1)).
+- Sustento 100 req/s e 300 req/s em pico por Ente Privado ([§6.1](/especificacao/rascunho/eixo-4/transporte#sec-6-1)).
+- Aceito payloads de até 1 MB e respondo `413` com `payload_too_large` acima disso ([§6.1](/especificacao/rascunho/eixo-4/transporte#sec-6-1)).
+- Deduplico por `batchId` e por `eventId`; reentrega é segura e um batch já processado recebe `409` com `batch_already_processed` ([§6.2](/especificacao/rascunho/eixo-4/envelope-e-evento#sec-6-2), [§6.1](/especificacao/rascunho/eixo-4/transporte#sec-6-1)).
+- Persisto `partnerName` para atribuir a contrapartida à rede de origem ([§4.2](/especificacao/rascunho/eixo-2/payload#sec-4-2)).
+- Rotaciono a key semestralmente, com janela de sobreposição, e coordeno a virada ([§3.3](/especificacao/rascunho/eixo-1/publicacao#sec-3-3)).
+
+### Enriquecimento (você consome)
+
+- Consulto `GET /image-analytics/{eventId}` com a key que o Ente Privado me emitiu, trato `event-not-found` e `event-expired` de forma diferente e baixo as evidências pré-assinadas dentro do TTL ([§6.5](/especificacao/rascunho/eixo-4/detalhe-do-evento#sec-6-5)).
+- (Opcional) Resolvo o `sensorNodeId` em `GET /sensor-nodes/{id}` ou no manifesto pré-carregado para enriquecer eventos com endereço e título ([§4.1](/especificacao/rascunho/eixo-2/endpoints#sec-4-1), [§4.3](/especificacao/rascunho/eixo-2/payload#sec-4-3)).
+- Respeito `429` com `Retry-After` em todos os endpoints que consumo ([§4.1](/especificacao/rascunho/eixo-2/endpoints#sec-4-1), [§4.3](/especificacao/rascunho/eixo-2/payload#sec-4-3), [§6.5](/especificacao/rascunho/eixo-4/detalhe-do-evento#sec-6-5)).
+
+### Separação de papéis
+
+- Mantenho a separação: eu identifico (cruzo com bases); o Ente Privado só detecta ([§6.6](/especificacao/rascunho/eixo-4/separacao-deteccao-identificacao#sec-6-6)).
+
+## Referência rápida
+
+Em todas as chamadas: `X-API-Key` e `X-API-Version: 1`, sobre TLS ([§3.1](/especificacao/rascunho/eixo-1/modelo-unico#sec-3-1), [§1.3](/especificacao/rascunho/base/versionamento#sec-1-3)).
+
+| Endpoint | Método | Quem expõe | Escopo | Limite | Para quê |
+| --- | --- | --- | --- | --- | --- |
+| `/image-analytics/events` | POST | Você | `image-analytics:plate:write` | Mínimo de 100 req/s sustentado e 300 req/s em pico ([§6.1](/especificacao/rascunho/eixo-4/transporte#sec-6-1)) | Receber batches de placa (`202`). |
+| `/image-analytics/{eventId}` | GET | Ente Privado | `image-analytics:plate:read` | 50 req/min por key ([§6.5](/especificacao/rascunho/eixo-4/detalhe-do-evento#sec-6-5)) | Detalhe enriquecido: veículo, contexto, endereço. |
+| `/sensor-nodes` | GET | Ente Privado | `sensor-node:camera:read` | 60 req/min por key ([§4.1](/especificacao/rascunho/eixo-2/endpoints#sec-4-1)) | (Opcional) Manifesto de nós para resolver `sensorNodeId`. |
+| `/sensor-nodes/{id}` | GET | Ente Privado | `sensor-node:camera:read` | 120 req/min por key ([§4.3](/especificacao/rascunho/eixo-2/payload#sec-4-3)) | (Opcional) Detalhe de um nó: endereço e título, com cache de 30 min ([§4.3](/especificacao/rascunho/eixo-2/payload#sec-4-3)). |
+
+Os erros de cada passo estão nas páginas do guia e, completos, no [Catálogo de erros](/especificacao/rascunho/referencia/erros). Os campos de `address` estão em [§4.4](/especificacao/rascunho/eixo-2/payload#sec-4-4).
+
+## Próximos passos
+
+<Cards>
+  <Card title="Swagger UI" icon="book" href="/docs/ferramentas/swagger-ui">
+    Explore e teste os quatro endpoints no navegador.
+  </Card>
+  <Card title="Catálogo de erros" icon="alert" href="/especificacao/rascunho/referencia/erros">
+    Todos os tipos de erro, com HTTP e seção dona.
+  </Card>
+</Cards>

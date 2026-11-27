@@ -1,0 +1,152 @@
+/* Fase 6: versão para impressão da Especificação (/especificacao/rascunho/imprimir)
+   e impressão em geral. Só tokens/variáveis (sem hex). */
+
+/* Rota de impressão: sem navegação (navbar, busca, seletor, sidebar). */
+.pabip-print-route .navbar,
+.pabip-print-route .theme-layout-navbar,
+.pabip-print-route [class*='skipToContent'] {
+  display: none;
+}
+
+.pabip-print {
+  max-width: 50rem;
+  margin: 0 auto;
+  padding: var(--space-6, 2rem) var(--space-4, 1rem) var(--space-8, 3rem);
+}
+
+.pabip-print {
+  overflow-wrap: anywhere;
+}
+
+.pabip-print__cover h1 {
+  margin-top: var(--space-4, 1rem);
+}
+
+.pabip-print__meta {
+  margin-bottom: var(--space-2, 0.5rem);
+}
+
+.pabip-print__actions {
+  margin: var(--space-4, 1rem) 0 var(--space-6, 2rem);
+}
+
+.pabip-print__toc ol {
+  padding-left: 1.5rem;
+}
+
+.pabip-print__toc li {
+  margin-block: 0.25rem;
+}
+
+.pabip-print__page {
+  margin-top: var(--space-8, 3rem);
+  padding-top: var(--space-6, 2rem);
+  border-top: 1px solid var(--color-cinza-estrutura);
+}
+
+.pabip-print__page .pabip-eyebrow {
+  margin-bottom: 0.25rem;
+  color: var(--pabip-eyebrow-color);
+  font-weight: 600;
+}
+
+@media print {
+  /* Papel: sempre o tema claro (texto grafite sobre branco), em qualquer modo de cor. */
+  html,
+  html[data-theme='dark'] {
+    --ifm-background-color: var(--color-branco);
+    --ifm-background-surface-color: var(--color-branco);
+    --ifm-font-color-base: var(--color-grafite);
+    --ifm-heading-color: var(--color-grafite);
+    --ifm-link-color: var(--color-verde-no);
+    --ifm-code-background: var(--color-nevoa);
+    --pabip-eyebrow-color: var(--color-verde-no);
+  }
+
+  body {
+    background: var(--color-branco);
+    color: var(--color-grafite);
+  }
+
+  .navbar,
+  .theme-layout-navbar,
+  .footer,
+  .theme-doc-sidebar-container,
+  .theme-doc-toc-desktop,
+  .theme-doc-toc-mobile,
+  .pagination-nav,
+  .pabip-doc-meta button,
+  .pabip-page-actions,
+  .pabip-print__actions,
+  .theme-doc-version-banner,
+  [class*='skipToContent'] {
+    display: none !important;
+  }
+
+  .pabip-print {
+    max-width: none;
+    padding: 0;
+  }
+
+  .pabip-print__toc {
+    break-after: page;
+  }
+
+  .pabip-print__page {
+    break-before: page;
+    margin-top: 0;
+    padding-top: 0;
+    border-top: 0;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    break-after: avoid;
+  }
+
+  pre,
+  table,
+  blockquote,
+  .admonition,
+  .theme-admonition {
+    break-inside: avoid;
+  }
+
+  /* Tabelas e blocos de código não rolam no papel: quebram dentro da largura útil. */
+  .markdown table {
+    display: table;
+    width: 100%;
+    overflow: visible !important;
+  }
+
+  .markdown td code,
+  .markdown th code,
+  .markdown td a {
+    word-break: break-all;
+  }
+
+  pre,
+  pre code {
+    overflow: visible !important;
+    white-space: pre-wrap !important;
+    word-break: break-word;
+  }
+
+  .main-wrapper,
+  .pabip-print,
+  .pabip-print__page {
+    max-width: 100%;
+    overflow: visible;
+  }
+
+  a {
+    text-decoration: underline;
+  }
+}
+
+@page {
+  size: A4;
+  margin: 18mm 16mm;
+}

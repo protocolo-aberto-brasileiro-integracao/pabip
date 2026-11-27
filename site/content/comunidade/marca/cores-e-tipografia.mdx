@@ -1,0 +1,61 @@
+---
+title: Cores e tipografia
+sidebar_label: Cores e tipografia
+description: A paleta e a escala tipográfica do PABIP, geradas dos tokens da marca, com as regras de contraste.
+normative: false
+---
+
+**Uma cor por função**, e nenhum tom de azul. A paleta e a escala abaixo são **geradas** dos tokens da marca (`marca/tokens.json`); os tokens também podem ser baixados em [JSON](pathname:///marca/tokens.json) e em [CSS](pathname:///marca/tokens.css).
+
+## Paleta
+
+<Paleta />
+
+| Token | Função |
+| --- | --- |
+| `grafite` | Base institucional: fundos escuros, texto principal, wordmark |
+| `verde-no` | Conexão entre os pontos da rede: nós e ligações do símbolo |
+| `verde-ativo` | Protocolo em funcionamento: nó central do símbolo, destaque, pulso |
+| `cinza-estrutura` | Texto secundário, bordas, legendas |
+| `nevoa` | Superfícies, fundos de bloco de código |
+| `branco` | Fundo base |
+| `ambar-atencao` | Avisos e salvaguardas; uso parco |
+| `vermelho-erro` | Apenas semântica de erro |
+
+## Contraste
+
+O mínimo é WCAG AA: 4,5:1 para texto normal e 3:1 para texto grande e elementos de interface. As regras que mais pesam:
+
+- `verde-ativo` é cor de **fundo e destaque sobre `grafite`**, nunca texto ou elemento sobre fundo claro.
+- `verde-no` serve como texto sobre fundo claro, mas **não** sobre `grafite`.
+- `ambar-atencao` não é cor de texto sobre branco; só fundo, ícone ou borda grande.
+- Vermelho e âmbar são estritamente funcionais, não decoração.
+
+Este site confere essas regras a cada build.
+
+## Tipografia
+
+Fontes **open-source** por princípio: a marca de um padrão aberto não pode depender de tipos proprietários.
+
+| Papel | Fonte | Uso |
+| --- | --- | --- |
+| Títulos e interface | **Space Grotesk** Bold 700 | Cabeçalhos, navegação, botões, rótulos |
+| Texto | **Poppins** Light 300 | Corpo de texto corrido |
+| Código | **IBM Plex Mono** | Identificadores, JSON, HTTP, contratos |
+
+A fonte mono é parte da identidade técnica: todo identificador de contrato (`X-API-Key`, `batchType`, `evidenceUrl`) aparece em mono.
+
+### Escala
+
+<EscalaTipografica />
+
+## Próximos passos
+
+<Cards>
+  <Card title="Logo e uso" icon="spec" href="/comunidade/marca/logo">
+    Arquivos para download e regras de uso.
+  </Card>
+  <Card title="Identidade da marca" icon="users" href="/comunidade/marca/identidade">
+    Ideia central, atributos e tom de voz.
+  </Card>
+</Cards>

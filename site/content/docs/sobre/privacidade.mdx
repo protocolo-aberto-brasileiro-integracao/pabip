@@ -1,0 +1,59 @@
+---
+title: Privacidade por construção (LGPD)
+sidebar_label: Privacidade por construção
+description: Como minimização, separação detecção/identificação, retenção declarada e auditoria atravessam todos os eixos do PABIP.
+normative: false
+---
+
+No PABIP, a proteção de dados não é uma camada adicionada depois: é um princípio que organiza cada decisão técnica desde o início. A Especificação reúne isso em três princípios transversais — [minimização](#minimização), [separação detecção/identificação](#separação-detecçãoidentificação) e [retenção máxima declarada](#retenção-máxima-declarada) — e os reforça com [auditoria e cuidado com credenciais](#auditoria-e-credenciais) ([§8.1](/especificacao/rascunho/transversais/lgpd#sec-8-1)).
+
+## Minimização
+
+Cada payload transporta só o mínimo necessário para a sua finalidade ([§8.1](/especificacao/rascunho/transversais/lgpd#sec-8-1)):
+
+- **Imagem como link, nunca como bytes.** O envelope de eventos leva apenas o recorte essencial à detecção, como URL pré-assinada; o frame de contexto e o endereço completo ficam no endpoint de detalhe ([§6.5](/especificacao/rascunho/eixo-4/detalhe-do-evento#sec-6-5)).
+- **Links que expiram.** URLs pré-assinadas têm TTL curto (≤ 5 min) e são de uso único, tanto para vídeo ([§5.2](/especificacao/rascunho/eixo-3/sessao-de-playback#sec-5-2)) quanto para evidências ([§6.5](/especificacao/rascunho/eixo-4/detalhe-do-evento#sec-6-5)). Um link vazado não vira acesso permanente.
+- **Primeiro envio enxuto.** Na publicação, o `data` de cada evento carrega apenas o essencial à triagem inicial ([§6.4](/especificacao/rascunho/eixo-4/dados-por-batchtype#sec-6-4)).
+- **Contrapartida anonimizada.** O retorno é estatístico: sem nomes, sem números de inquérito, sem detalhes táticos ([§7.5](/especificacao/rascunho/eixo-5/contrapartida#sec-7-5)).
+
+## Separação detecção/identificação
+
+O Ente Privado detecta; o Ente Público identifica e age. O Ente Privado nunca cruza dados com bases públicas de restrição, e a Especificação trata isso como condição de conformidade com a LGPD ([§8.1](/especificacao/rascunho/transversais/lgpd#sec-8-1), [§6.6](/especificacao/rascunho/eixo-4/separacao-deteccao-identificacao#sec-6-6)). Veja [Detecção e identificação](/docs/sobre/deteccao-e-identificacao).
+
+## Retenção máxima declarada
+
+O Ente Privado publica sua retenção máxima por categoria (imagens, eventos, feedback) na documentação pública, para que o Ente Público saiba quando o dado some ([§8.1](/especificacao/rascunho/transversais/lgpd#sec-8-1)). Quando um evento já foi removido pela retenção, o endpoint de detalhe responde com um tipo de erro próprio (`event-expired`), diferente de "nunca existiu" ([§6.5](/especificacao/rascunho/eixo-4/detalhe-do-evento#sec-6-5)).
+
+:::warning
+**Dados de face são categoria sensível.** A evidência de uma detecção facial tem regra de deleção mais estrita: o Ente Privado apaga o recorte e o frame de contexto em até 10 minutos após a detecção ([§6.4](/especificacao/rascunho/eixo-4/dados-por-batchtype#sec-6-4)). O endpoint de detalhe serve à triagem imediata; passada a janela, o dado some na origem.
+:::
+
+## Auditoria e credenciais
+
+Privacidade também é saber **quem acessou o quê e quando**:
+
+- Cada tentativa de autenticação no consumo fica registrada, com retenção mínima de 180 dias ([§3.2](/especificacao/rascunho/eixo-1/consumo#sec-3-2)).
+- Cada consulta ao detalhe de um evento fica registrada ([§6.5](/especificacao/rascunho/eixo-4/detalhe-do-evento#sec-6-5)), assim como cada abertura de sessão de vídeo ([§5.2](/especificacao/rascunho/eixo-3/sessao-de-playback#sec-5-2)).
+- O valor da API key nunca aparece em log; só um identificador derivado, como prefixo ou hash ([§3.1](/especificacao/rascunho/eixo-1/modelo-unico#sec-3-1)).
+
+| Princípio | O que protege | Onde está a regra |
+| --- | --- | --- |
+| Minimização | Exposição desnecessária de imagem e dado pessoal | [§8.1](/especificacao/rascunho/transversais/lgpd#sec-8-1), [§6.4](/especificacao/rascunho/eixo-4/dados-por-batchtype#sec-6-4), [§6.5](/especificacao/rascunho/eixo-4/detalhe-do-evento#sec-6-5) |
+| Separação | Identificação fora do Estado | [§6.6](/especificacao/rascunho/eixo-4/separacao-deteccao-identificacao#sec-6-6) |
+| Retenção declarada | Guarda indefinida | [§8.1](/especificacao/rascunho/transversais/lgpd#sec-8-1) |
+| Auditoria | Acesso sem rastro | [§3.2](/especificacao/rascunho/eixo-1/consumo#sec-3-2), [§6.5](/especificacao/rascunho/eixo-4/detalhe-do-evento#sec-6-5) |
+
+:::note
+Esta página é **informativa** e não cria obrigações. A norma está em [§8.1 LGPD by design](/especificacao/rascunho/transversais/lgpd#sec-8-1) e nas seções linkadas.
+:::
+
+## Próximos passos
+
+<Cards>
+  <Card title="LGPD by design" icon="spec" href="/especificacao/rascunho/transversais/lgpd">
+    O texto normativo dos três princípios.
+  </Card>
+  <Card title="Perfis e capacidades" icon="check" href="/docs/sobre/perfis-e-capacidades">
+    O que uma implementação declara e o que cada nó oferece.
+  </Card>
+</Cards>

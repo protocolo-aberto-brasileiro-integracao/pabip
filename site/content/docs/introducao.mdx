@@ -1,0 +1,69 @@
+---
+id: introducao
+title: O que é o Protocolo Aberto Brasileiro de Integração Público-Privado para Segurança Pública (PABIP)?
+sidebar_label: O que é o PABIP?
+slug: /introducao
+description: O PABIP é um padrão aberto para a cooperação entre o setor privado e o poder público na segurança urbana brasileira.
+normative: false
+---
+
+O **PABIP** é um padrão aberto que conecta quem tem informação de segurança urbana a quem precisa recebê-la para agir. Nas palavras do próprio documento, é um padrão "aberto, auditável e replicável, construído para que a cooperação entre o setor privado e o poder público deixe de ser uma iniciativa pontual e se torne infraestrutura permanente da segurança urbana brasileira" ([O que é](/docs/sobre/por-que-pabip#o-que-é)).
+
+Pense no TCP/IP: um padrão comum, que pertence a todos, sobrevive a qualquer ator individual e está disponível em igualdade para quem quiser implementá-lo. O PABIP faz o mesmo pela cooperação entre captação privada e ação pública. Cada lado segue fazendo o que sabe fazer melhor; o protocolo cuida só de como os dois se conectam.
+
+## O que o PABIP permite?
+
+Na versão inicial, o protocolo cobre cinco eixos de integração ([Escopo Técnico](/docs/sobre/arquitetura#escopo-técnico)):
+
+- **Autenticação, segurança e governança** — a base comum de todos os eixos ([Eixo 1](/especificacao/rascunho/eixo-1/modelo-unico)).
+- **Sensor nodes** — um manifesto padronizado dos pontos de sensoriamento privados ([Eixo 2](/especificacao/rascunho/eixo-2/endpoints)).
+- **Vídeo** — acesso ao vivo e ao histórico das fontes integradas ([Eixo 3](/especificacao/rascunho/eixo-3/sessao-de-playback)).
+- **Analíticos de imagem** — leituras de placa e outras detecções em formato padronizado ([Eixo 4](/especificacao/rascunho/eixo-4/transporte)).
+- **Contrapartida** — o resultado operacional volta, agregado, para quem contribuiu ([Eixo 5](/especificacao/rascunho/eixo-5/contrapartida)).
+
+## Por que o PABIP importa?
+
+**Para o Ente Público** (prefeitura, polícia, guarda), o padrão comum dispensa desenvolver uma solução própria para cada parceiro: qualquer município passa a contar com a mesma estrutura técnica para receber inteligência de uma rede que nenhum orçamento público construiria sozinho.
+
+**Para o Ente Privado** que opera câmeras e sensores, a contribuição deixa de ser informal: passa a ser estruturada, rastreável e com devolutiva sobre o impacto que gerou.
+
+**Para a sociedade**, as regras são públicas e auditáveis. Qualquer parte pode verificar como os dados trafegam, quem os acessa e com qual finalidade — e a privacidade é parte do desenho, não um acréscimo.
+
+A especificação é pública e qualquer organização pode implementá-la do zero, sem pedir permissão.
+
+## Implementar
+
+<Cards>
+  <Card title="Por onde começar" icon="arrow" href="/docs/implementar/por-onde-comecar">
+    Escolha o caminho pelo seu papel: Ente Público ou Ente Privado.
+  </Card>
+  <Card title="Receber leituras de placa" icon="scan" href="/docs/implementar/leituras-de-placa/visao-geral">
+    Guia passo a passo para o Ente Público receber batches de placas do Ente Privado.
+  </Card>
+</Cards>
+
+## Aprender
+
+<Cards>
+  <Card title="Arquitetura" icon="sensor" href="/docs/sobre/arquitetura">
+    Os dois entes, os cinco eixos e os sentidos do fluxo.
+  </Card>
+  <Card title="Detecção e identificação" icon="key" href="/docs/sobre/deteccao-e-identificacao">
+    O Ente Privado detecta; o Ente Público identifica.
+  </Card>
+</Cards>
+
+## Participar
+
+<Cards>
+  <Card title="Adotar o PABIP" icon="users" href="/adotantes/">
+    Para entes públicos e privados que querem adotar o protocolo.
+  </Card>
+  <Card title="Contribuir" icon="chat" href="/comunidade/contribuir">
+    Como a governança aberta funciona e como contribuir.
+  </Card>
+</Cards>
+
+:::note
+Esta página é **informativa** e não cria obrigações. O que vale como norma está na [Especificação](/especificacao/rascunho/).
+:::

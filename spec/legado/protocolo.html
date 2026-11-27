@@ -1,0 +1,1200 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PABIP — Protocolo Aberto Brasileiro de Integração Público-Privado para Segurança Pública</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2048%2048'%3E%3Crect%20width='48'%20height='48'%20rx='10'%20fill='%23009C3B'/%3E%3Cg%20fill='none'%20stroke='%23FFFFFF'%20stroke-width='5'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M12%2013%20L20%2024%20L12%2035'/%3E%3Cpath%20d='M36%2013%20L28%2024%20L36%2035'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Serif:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* ============================================================
+   Design tokens — espelham marca/tokens.css (fonte: MARCA.md)
+   ============================================================ */
+:root{
+  --color-verde-protocolo:#009C3B;
+  --color-verde-sinal:#1E8E5A;
+  --color-terracota:#B5552F;
+  --color-ambar-atencao:#D98A12;
+  --color-vermelho-erro:#C2362F;
+  --color-grafite:#1A1D24;
+  --color-cinza-estrutura:#5B6472;
+  --color-nevoa:#EEF2EE;
+  --color-branco:#FFFFFF;
+
+  --font-sans:"IBM Plex Sans",system-ui,sans-serif;
+  --font-mono:"IBM Plex Mono",ui-monospace,monospace;
+  --font-serif:"IBM Plex Serif",Georgia,serif;
+
+  --fw-regular:400;
+  --fw-medium:500;
+  --fw-semibold:600;
+
+  --fs-xs:12px; --fs-sm:14px; --fs-base:16px;
+  --fs-h3:20px; --fs-h2:24px; --fs-h1:32px; --fs-display:40px;
+
+  --radius-sm:4px; --radius-md:8px; --radius-lg:16px; --radius-pill:999px;
+
+  --space-1:4px; --space-2:8px; --space-3:12px; --space-4:16px;
+  --space-6:24px; --space-8:32px; --space-12:48px;
+}
+
+*{box-sizing:border-box;}
+
+html{ -webkit-text-size-adjust:100%; }
+
+body{
+  margin:0;
+  background:#dfe3df;
+  color:var(--color-grafite);
+  font-family:var(--font-serif);
+  font-size:var(--fs-base);
+  line-height:var(--line-height-base,1.6);
+  line-height:1.6;
+}
+
+/* ---------- Página / folha visual no browser ---------- */
+.sheet{
+  background:var(--color-branco);
+  max-width:840px;
+  margin:24px auto;
+  padding:56px 64px;
+  box-shadow:0 1px 3px rgba(0,0,0,.12),0 8px 28px rgba(0,0,0,.10);
+}
+
+/* ============================================================
+   Tipografia
+   ============================================================ */
+h1,h2,h3,h4{
+  font-family:var(--font-sans);
+  color:var(--color-verde-protocolo);
+  font-weight:var(--fw-semibold);
+  line-height:1.2;
+  margin:0 0 var(--space-4);
+}
+h2{
+  font-size:var(--fs-h1);
+  line-height:1.15;
+  margin-top:var(--space-12);
+  padding-bottom:var(--space-3);
+  border-bottom:2px solid var(--color-verde-protocolo);
+}
+h3{
+  font-size:var(--fs-h2);
+  line-height:1.25;
+  margin-top:var(--space-8);
+  color:var(--color-verde-protocolo);
+}
+h4{
+  font-size:var(--fs-h3);
+  line-height:1.3;
+  margin-top:var(--space-6);
+  color:var(--color-grafite);
+}
+p{margin:0 0 var(--space-4);}
+strong{font-weight:var(--fw-semibold);}
+
+a{color:var(--color-verde-sinal);text-decoration:underline;text-underline-offset:2px;}
+a:hover{color:var(--color-verde-protocolo);}
+
+ul,ol{margin:0 0 var(--space-4);padding-left:1.5em;}
+li{margin-bottom:var(--space-2);}
+ol.roman{list-style:lower-roman;}
+
+hr{
+  border:0;
+  border-top:1px solid #d6dcd6;
+  margin:var(--space-12) 0;
+}
+
+/* ---------- Código ---------- */
+code{
+  font-family:var(--font-mono);
+  font-size:.88em;
+  background:var(--color-nevoa);
+  border:1px solid #dbe3db;
+  border-radius:var(--radius-sm);
+  padding:.08em .35em;
+  color:var(--color-grafite);
+  word-break:break-word;
+}
+pre{
+  font-family:var(--font-mono);
+  font-size:13px;
+  line-height:1.55;
+  background:var(--color-nevoa);
+  border:1px solid #d3dcd3;
+  border-left:4px solid var(--color-verde-protocolo);
+  border-radius:var(--radius-md);
+  padding:var(--space-4) var(--space-6);
+  overflow-x:auto;
+  margin:0 0 var(--space-6);
+  white-space:pre;
+  -webkit-print-color-adjust:exact;print-color-adjust:exact;
+}
+pre code{
+  background:none;border:0;padding:0;font-size:inherit;color:var(--color-grafite);
+}
+
+/* ---------- Highlights normativos (RFC 2119) ---------- */
+.kw{
+  font-family:var(--font-sans);
+  font-variant:small-caps;
+  font-weight:var(--fw-semibold);
+  letter-spacing:.02em;
+}
+.kw-must{color:var(--color-verde-protocolo);}
+.kw-mustnot{color:var(--color-verde-protocolo);border-bottom:2px solid var(--color-vermelho-erro);}
+.kw-should{color:var(--color-terracota);}
+.kw-may{color:var(--color-cinza-estrutura);}
+
+/* destaque amarelo suave para trechos-chave */
+mark{
+  background:rgba(217,138,18,.18);
+  color:inherit;
+  padding:.02em .15em;
+  border-radius:var(--radius-sm);
+  -webkit-print-color-adjust:exact;print-color-adjust:exact;
+}
+
+/* ============================================================
+   Tabelas
+   ============================================================ */
+.table-wrap{overflow-x:auto;margin:0 0 var(--space-6);}
+table{
+  width:100%;
+  border-collapse:collapse;
+  font-family:var(--font-sans);
+  font-size:var(--fs-sm);
+  line-height:1.45;
+}
+thead th{
+  background:var(--color-verde-protocolo);
+  color:var(--color-branco);
+  font-weight:var(--fw-semibold);
+  text-align:left;
+  padding:var(--space-3) var(--space-3);
+  -webkit-print-color-adjust:exact;print-color-adjust:exact;
+}
+tbody td{
+  padding:var(--space-2) var(--space-3);
+  border-bottom:1px solid #e2e7e2;
+  vertical-align:top;
+}
+tbody tr:nth-child(even){background:var(--color-nevoa);
+  -webkit-print-color-adjust:exact;print-color-adjust:exact;}
+table code{background:#e3ebe3;border-color:#cfdacf;}
+
+/* ============================================================
+   Callouts / blockquotes
+   ============================================================ */
+.callout{
+  border-left:4px solid var(--color-verde-sinal);
+  background:var(--color-nevoa);
+  padding:var(--space-4) var(--space-6);
+  margin:0 0 var(--space-6);
+  border-radius:0 var(--radius-md) var(--radius-md) 0;
+  -webkit-print-color-adjust:exact;print-color-adjust:exact;
+}
+.callout p:last-child{margin-bottom:0;}
+.callout-prescritivo{
+  border-left-color:var(--color-verde-protocolo);
+  font-family:var(--font-sans);
+}
+.callout-title{
+  font-family:var(--font-sans);
+  font-weight:var(--fw-semibold);
+  color:var(--color-verde-protocolo);
+  display:block;
+  margin-bottom:var(--space-1);
+}
+
+/* ============================================================
+   Capa
+   ============================================================ */
+.cover{
+  background:var(--color-verde-protocolo);
+  color:var(--color-branco);
+  -webkit-print-color-adjust:exact;print-color-adjust:exact;
+  border-radius:var(--radius-lg);
+  padding:64px 56px;
+  margin-bottom:24px;
+}
+.cover .mark-row{display:flex;align-items:center;gap:14px;margin-bottom:48px;}
+.cover .mark-badge{width:56px;height:56px;flex:none;}
+.cover .wordmark{
+  font-family:var(--font-sans);
+  font-weight:var(--fw-semibold);
+  font-size:28px;
+  letter-spacing:-.01em;
+  color:var(--color-branco);
+}
+.cover h1{
+  font-family:var(--font-sans);
+  color:var(--color-branco);
+  font-size:38px;
+  line-height:1.12;
+  font-weight:var(--fw-semibold);
+  margin:0 0 var(--space-6);
+  max-width:18ch;
+}
+.cover .subtitle{
+  font-family:var(--font-serif);
+  font-size:18px;
+  line-height:1.5;
+  color:#d9e7df;
+  max-width:46ch;
+  margin:0 0 var(--space-8);
+}
+.cover .version-badge{
+  display:inline-block;
+  font-family:var(--font-mono);
+  font-size:var(--fs-sm);
+  background:rgba(255,255,255,.12);
+  border:1px solid rgba(255,255,255,.35);
+  border-radius:var(--radius-pill);
+  padding:6px 16px;
+  color:var(--color-branco);
+}
+.cover .cover-note{
+  margin-top:40px;
+  padding-top:24px;
+  border-top:1px solid rgba(255,255,255,.22);
+  font-family:var(--font-sans);
+  font-size:var(--fs-sm);
+  line-height:1.55;
+  color:#cfe0d6;
+}
+.cover .cover-note strong{color:var(--color-branco);}
+
+/* ============================================================
+   Sumário
+   ============================================================ */
+.toc{
+  border:1px solid #d6dcd6;
+  border-radius:var(--radius-md);
+  padding:var(--space-6) var(--space-8);
+  margin-bottom:var(--space-12);
+}
+.toc h2{
+  font-size:var(--fs-h2);
+  margin:0 0 var(--space-4);
+  border:0;padding:0;
+}
+.toc ol{list-style:none;padding:0;margin:0;font-family:var(--font-sans);font-size:var(--fs-sm);}
+.toc > ol > li{margin-bottom:var(--space-2);}
+.toc a{color:var(--color-grafite);text-decoration:none;}
+.toc a:hover{color:var(--color-verde-sinal);}
+.toc .toc-num{color:var(--color-verde-protocolo);font-weight:var(--fw-semibold);display:inline-block;min-width:2.4em;}
+.toc ol ol{padding-left:2.4em;margin-top:var(--space-1);font-size:var(--fs-xs);}
+.toc ol ol li{margin-bottom:2px;}
+.toc ol ol a{color:var(--color-cinza-estrutura);}
+
+.section-tag{
+  font-family:var(--font-mono);
+  font-size:var(--fs-xs);
+  color:var(--color-terracota);
+  text-transform:uppercase;
+  letter-spacing:.08em;
+}
+
+.print-only{display:none;}
+
+/* ============================================================
+   Impressão — A4
+   Margens uniformes em TODAS as páginas (sem full-bleed) e
+   quebras robustas com aliases legados page-break-*.
+   ============================================================ */
+@page{
+  size:A4;
+  margin:18mm 16mm;
+}
+
+@media print{
+  html,body{background:#fff;}
+  body{font-size:10.5pt;line-height:1.5;}
+  .sheet{
+    max-width:none;width:auto;margin:0;padding:0;box-shadow:none;
+  }
+  a{color:var(--color-verde-protocolo);}
+  a[href^="http"]::after{content:"";}
+
+  /* Capa: card verde DENTRO das margens da folha; nunca full-bleed.
+     min-height seguro (< área útil ~261mm) para não transbordar
+     e criar folha-fantasma que desalinha as quebras seguintes. */
+  .cover{
+    margin:0;
+    padding:22mm 16mm;
+    min-height:230mm;
+    break-after:page;
+    page-break-after:always;
+    break-inside:avoid;
+    page-break-inside:avoid;
+    display:flex;
+    flex-direction:column;
+    justify-content:center;
+  }
+
+  /* Sumário em página própria, inteiro. */
+  .toc{
+    break-after:page;
+    page-break-after:always;
+    break-inside:avoid;
+    page-break-inside:avoid;
+  }
+
+  /* Cada seção §1..§8 começa em nova página; o título não fica órfão. */
+  h2{
+    break-before:page;
+    page-break-before:always;
+    break-after:avoid;
+    page-break-after:avoid;
+    margin-top:0;
+  }
+  /* Preâmbulo segue logo após o sumário (já há quebra do .toc). */
+  h2.no-break{
+    break-before:auto;
+    page-break-before:auto;
+  }
+  h3,h4{
+    break-after:avoid;
+    page-break-after:avoid;
+  }
+  p{orphans:3;widows:3;}
+
+  /* Blocos indivisíveis: não partir entre páginas. */
+  pre,.table-wrap,.callout,figure{
+    break-inside:avoid;
+    page-break-inside:avoid;
+  }
+  tr,thead{
+    break-inside:avoid;
+    page-break-inside:avoid;
+  }
+  thead{display:table-header-group;}
+
+  /* Em vez de cortar no limite da margem, código/URLs longos quebram linha. */
+  pre{white-space:pre-wrap;word-break:break-word;}
+
+  .print-only{display:block;}
+}
+</style>
+</head>
+<body>
+<main class="sheet">
+
+  <!-- ===================== CAPA ===================== -->
+  <header class="cover">
+    <h1>Protocolo Aberto Brasileiro de Integração Público-Privado para Segurança Pública</h1>
+    <p class="subtitle">Uma especificação técnica aberta para a cooperação entre setor privado e poder público em segurança urbana no Brasil.</p>
+    <span class="version-badge">Versão v0.4 · Em discussão técnica · Licença Apache 2.0</span>
+    <p class="cover-note"><strong>Documento prescritivo.</strong> Estabelece como qualquer integração entre <strong>Ente Privado</strong> e <strong>Ente Público</strong> DEVE operar nos cinco eixos: autenticação, sensor nodes, vídeo, analíticos de imagem e contrapartida.</p>
+  </header>
+
+  <!-- ===================== SUMÁRIO ===================== -->
+  <nav class="toc" aria-label="Sumário">
+    <h2>Sumário</h2>
+    <ol>
+      <li><a href="#preambulo"><span class="toc-num">—</span>Preâmbulo</a>
+        <ol>
+          <li><a href="#o-que-e">O que é</a></li>
+          <li><a href="#o-que-representa">O que o Protocolo representa</a></li>
+          <li><a href="#como-se-governa">Como se governa</a></li>
+          <li><a href="#escopo-tecnico">Escopo Técnico</a></li>
+        </ol>
+      </li>
+      <li><a href="#sec1"><span class="toc-num">1.</span>Convenções</a></li>
+      <li><a href="#sec2"><span class="toc-num">2.</span>Perfis de Conformidade</a></li>
+      <li><a href="#sec3"><span class="toc-num">3.</span>Eixo 1 — Autenticação</a></li>
+      <li><a href="#sec4"><span class="toc-num">4.</span>Eixo 2 — Sensor Nodes</a></li>
+      <li><a href="#sec5"><span class="toc-num">5.</span>Eixo 3 — Vídeo (live + histórico)</a></li>
+      <li><a href="#sec6"><span class="toc-num">6.</span>Eixo 4 — Analíticos de Imagem</a></li>
+      <li><a href="#sec7"><span class="toc-num">7.</span>Eixo 5 — Contra Partida (feedback)</a></li>
+      <li><a href="#sec8"><span class="toc-num">8.</span>Camadas Transversais</a></li>
+    </ol>
+  </nav>
+
+  <article class="doc">
+
+  <!-- ===================== PREÂMBULO ===================== -->
+  <h2 id="preambulo" class="no-break">Preâmbulo</h2>
+
+  <h3 id="o-que-e">O que é</h3>
+  <p>Há momentos em que uma cidade deixa de apenas reagir à criminalidade e passa a enfrentá-la de forma estruturada. Diversas cidades brasileiras já deram esse passo, com programas que não foram apenas iniciativas de segurança pública — foram decisões de gestão que redefiniram o que é possível fazer com a infraestrutura que a cidade já tinha e demonstraram, na prática, que a cooperação entre o setor privado e o poder público produz resultados que nenhum dos dois conseguiria sozinho. O <strong>Protocolo Aberto Brasileiro de Integração Público-Privado para Segurança Pública (PABIP)</strong> é a oportunidade de o Brasil inteiro viver esse momento — com um padrão comum, aberto e replicável, construído sobre o que essas experiências pioneiras ensinaram.</p>
+  <p>Essa infraestrutura privada já existe em escala. Todos os dias, câmeras, sensores e sistemas de alarme espalhados por condomínios, estabelecimentos comerciais e instituições das cidades brasileiras registram ocorrências, detectam movimentos e acionam alertas — financiados por empresas, moradores e estabelecimentos que investem em segurança própria e, sem que isso esteja formalizado em qualquer instrumento jurídico, acabam contribuindo para a segurança coletiva de toda a cidade. É uma contribuição massiva, distribuída e, em grande medida, subutilizada pela ausência de um marco que permita ao poder público aproveitá-la de forma estruturada, legal e recíproca.</p>
+  <p>A Constituição Federal de 1988, no art. 144, define segurança pública como <mark>dever do Estado, direito e responsabilidade de todos</mark>. Essa definição reconhece, há mais de três décadas, que a segurança pública não é monopólio do aparato estatal — é uma responsabilidade que a sociedade compartilha. O que a Constituição não pôde antecipar foi a escala e a capilaridade da infraestrutura privada de sensoriamento que as cidades brasileiras desenvolveriam nas décadas seguintes, nem o potencial de inteligência que essa infraestrutura seria capaz de gerar. Traduzir esse potencial em cooperação real entre o setor privado e o poder público é o desafio que o PABIP vem endereçar.</p>
+  <p>O PABIP é esse padrão — aberto, auditável e replicável, construído para que a cooperação entre o setor privado e o poder público deixe de ser uma iniciativa pontual e se torne infraestrutura permanente da segurança urbana brasileira.</p>
+
+  <h3 id="o-que-representa">O que o Protocolo representa</h3>
+  <p>Um padrão aberto é infraestrutura pública — e infraestrutura pública gera inteligência coletiva. O PABIP foi desenvolvido para pertencer ao Brasil — à sociedade, às cidades e às instituições que o adotam e o fazem crescer. Qualquer cidade, força de segurança ou parceiro privado pode implementá-lo, auditá-lo e contribuir com sua evolução. O que se constrói dessa forma está disponível em igualdade para todos — do maior centro urbano à menor sede municipal — e cria um legado que transcende gestões e perdura como patrimônio coletivo.</p>
+  <p>O Protocolo:</p>
+  <ol class="roman">
+    <li><strong>nivela o acesso à cooperação em segurança pública.</strong> Com um padrão comum, qualquer município brasileiro passa a contar com a estrutura técnica, jurídica e financeira necessária para transformar dados privados em inteligência aplicada à segurança pública — sem precisar desenvolver sua própria solução, sem depender de capacidade interna especializada, sem começar do zero. O que hoje é realidade de poucos centros urbanos passa a ser direito de todos. Padronizar é, nesse sentido, um ato de equidade federativa — e uma aposta no Brasil que ainda não foi integrado.</li>
+    <li><strong>transforma contribuição difusa em parceria reconhecida e recíproca.</strong> Com um marco técnico e jurídico comum, o setor privado passa a contribuir com dados de forma estruturada, rastreável e com devolutiva — e o poder público passa a receber inteligência qualificada de uma rede que nenhum orçamento público seria capaz de construir sozinho. O que antes acontecia de forma fragmentada e sem reconhecimento formal passa a acontecer como parceria institucional, com regras claras para os dois lados e resultado mensurável para a sociedade.</li>
+    <li><strong>garante que segurança e privacidade andem juntas — por construção.</strong> A proteção de dados não é uma camada adicionada ao Protocolo depois que ele foi desenhado: é um princípio que organiza cada decisão técnica e jurídica desde o início. Minimização de dados, auditabilidade de cada transação, finalidade declarada e limitada — tudo isso está inscrito no funcionamento do Protocolo, não dependente da disciplina de quem o implementa. Ampliar a capacidade de inteligência urbana e proteger os dados dos cidadãos não são objetivos em tensão: são condições simultâneas de um mesmo projeto.</li>
+    <li><strong>torna a transparência verificável por qualquer parte.</strong> Regras abertas e auditáveis permitem que poder público, setor privado e sociedade civil acompanhem como os dados trafegam, quem os acessa e com qual finalidade — não como relatório periódico, mas como característica permanente do sistema. Uma cooperação que pode ser auditada por qualquer um é uma cooperação que qualquer um pode confiar. E confiança é o que transforma uma iniciativa em política pública duradoura.</li>
+    <li><strong>fecha o ciclo com devolutiva estruturada.</strong> O setor privado que contribui com dados passa a receber de volta, de forma agregada e periódica, os resultados operacionais que essa contribuição gerou. O poder público que recebe inteligência passa a prestar contas sobre o impacto que produziu com ela. A sociedade passa a ter evidência concreta de que a cooperação funciona. Não é apenas transparência — é o mecanismo que mantém todos os lados comprometidos com a parceria no longo prazo.</li>
+    <li><strong>é desenhado para crescer.</strong> Novos tipos de sensores, novos parceiros, novos municípios, novas forças de segurança — tudo pode ser incorporado sem reescrever as regras. A governança aberta garante que a evolução do Protocolo reflita as necessidades reais de quem o usa, não as decisões de um único ator. O que começa como padrão técnico tem condições de se tornar, com o tempo, a espinha dorsal da cooperação em segurança pública no Brasil.</li>
+  </ol>
+
+  <h3 id="como-se-governa">Como se governa</h3>
+  <h4>A cooperação que queremos</h4>
+  <p>A iniciativa privada tem, hoje, volumes enormes de dado útil para o combate ao crime: leituras de placa, evidências de imagem, alertas de presença, capacidade de processamento em escala. As forças de segurança têm o que o privado não tem nem deve ter — o monopólio legítimo da ação, o cruzamento com bases de dados restritas, a investigação, a presença na rua, a responsabilidade institucional pelo desfecho.</p>
+  <p>O que falta entre os dois é uma ponte simples, segura e regrada entre <strong>quem tem informação</strong>, <strong>quem deseja contribuir com informação</strong> e <strong>quem precisa recebê-la para devolver as ruas a todos os cidadãos</strong>. Uma ponte que também leva o caminho de volta: o resultado da ação pública retorna ao ente privado, que precisa saber se sua entrega gerou impacto, e à sociedade, que precisa enxergar a efetividade da colaboração.</p>
+  <p>O PABIP é essa ponte. Cada lado segue fazendo o que sabe fazer melhor; o protocolo cuida apenas de como se conectam, com regras públicas, auditáveis e iguais para todos.</p>
+
+  <h4>Governança aberta</h4>
+  <p>O PABIP é desenvolvido em aberto, em colaboração entre empresas privadas, entes públicos e sociedade civil. A especificação é pública e qualquer organização que leia o documento pode implementá-la do zero, sem pedir permissão.</p>
+
+  <h4>Compromissos que o PABIP assume</h4>
+  <p>Há compromissos que prevalecem sobre qualquer regra específica deste documento:</p>
+  <ul>
+    <li><strong>Privacidade desde o design.</strong> Cada estrutura transporta o mínimo necessário. O ente privado detecta; o ente público identifica.</li>
+    <li><strong>Segurança como infraestrutura.</strong> Implementação não conforme com a camada de segurança é inválida.</li>
+    <li><strong>Auditoria como pré-requisito.</strong> Toda transação relevante deixa rastro.</li>
+    <li><strong>Contrapartida como parte estrutural da cooperação.</strong> Devolver à rede o impacto dos dados recebidos mantém a colaboração viva e justa para os dois lados.</li>
+    <li><strong>Qualidade mínima como condição de exequibilidade.</strong> Pisos mensuráveis, com salvaguarda de suspensão pelo ente público em caso de queda persistente.</li>
+  </ul>
+
+  <h3 id="escopo-tecnico">Escopo Técnico</h3>
+  <p>Na sua versão inicial, o PABIP cobre cinco eixos de integração. Cada um resolve um problema concreto da cooperação entre o setor privado e o poder público — e todos operam sobre uma base comum de segurança, autenticação e governança que garante rastreabilidade e conformidade em qualquer implementação.</p>
+  <p><strong>Autenticação, segurança e governança (Eixo 1).</strong> A base sobre a qual todos os demais eixos operam: TLS obrigatório, autenticação por API key vinculada a escopo, IP allowlist, registro de auditoria de cada acesso e separação entre ambientes de homologação e produção.</p>
+  <p><strong>Sensor nodes (Eixo 2).</strong> Um manifesto padronizado dos pontos de sensoriamento privados integrados — cada um identificado de forma estável, com localização precisa, capacidades declaradas e o parceiro que o opera.</p>
+  <p><strong>Vídeo: streaming e gravações (Eixo 3).</strong> Qualquer ente público autorizado acessa, em tempo real ou sob demanda, imagens dos sensores privados integrados — com identificação precisa de cada fonte, qualidade mínima garantida e histórico disponível por no mínimo sete dias.</p>
+  <p><strong>Analíticos de imagem (Eixo 4).</strong> Leituras de placa veicular, detecções faciais e outros eventos extraídos de imagem chegam ao poder público em formato padronizado — com localização, timestamp, evidência e identificação da fonte —, no momento em que ocorrem e com responsabilidades claramente delimitadas entre quem detecta e quem age.</p>
+  <p><strong>Contrapartida (Eixo 5).</strong> O resultado operacional gerado a partir dos dados recebidos retorna ao ente privado de forma agregada e periódica, e à sociedade como evidência de que a cooperação produz impacto — fechando o ciclo da parceria.</p>
+  <p>O Protocolo foi desenhado para crescer. Novos tipos de sensores, novas modalidades de dado e novos parceiros — públicos e privados — podem ser incorporados sem reescrever as regras existentes.</p>
+
+  <!-- ===================== 1. CONVENÇÕES ===================== -->
+  <h2 id="sec1">1. Convenções</h2>
+
+  <h3>1.1 Vocabulário normativo</h3>
+  <p>Os termos abaixo seguem a <a href="https://www.rfc-editor.org/rfc/rfc2119">RFC 2119</a> na forma em português:</p>
+  <ul>
+    <li><span class="kw kw-must">DEVE</span> / <span class="kw kw-mustnot">NÃO DEVE</span> — exigência absoluta.</li>
+    <li><span class="kw kw-should">DEVERIA</span> / <span class="kw kw-should">NÃO DEVERIA</span> — recomendação forte; desvios exigem justificativa.</li>
+    <li><span class="kw kw-may">PODE</span> — permissão; o item é opcional.</li>
+  </ul>
+
+  <h3>1.2 Glossário</h3>
+  <p>O glossário está agrupado por tema. Termos em <code>code</code> são identificadores que aparecem nos contratos.</p>
+
+  <h4>Partes e estrutura</h4>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Termo</th><th>Definição</th></tr></thead>
+    <tbody>
+      <tr><td>Ente Privado</td><td>Organização privada que opera a captação urbana (câmeras e sensores), produz e disponibiliza os dados (vídeo, eventos) e recebe a contrapartida. Expõe os endpoints de consumo.</td></tr>
+      <tr><td>Ente Público</td><td>Autoridade pública (prefeitura, polícia, guarda) que consome os dados, atua operacionalmente e devolve a contrapartida. Expõe o endpoint de recebimento de eventos.</td></tr>
+      <tr><td>Eixo</td><td>Cada domínio normativo do protocolo: autenticação, sensor nodes, vídeo, analíticos de imagem e contra partida.</td></tr>
+      <tr><td>Perfil</td><td>Capacidade de conformidade declarada por uma implementação (<code>video-live</code>, <code>image-analytics-plates</code>, …). Avaliado por perfil, não em bloco (§2).</td></tr>
+      <tr><td>Capability</td><td>Recurso declarado por um sensor node individual (<code>live</code>, <code>recorded</code>, <code>lpr</code>, <code>facial</code>). Distinto de Perfil: Perfil é da implementação; capability é do nó.</td></tr>
+    </tbody>
+  </table></div>
+
+  <h4>Sensoriamento, eventos e dados</h4>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Termo</th><th>Definição</th></tr></thead>
+    <tbody>
+      <tr><td>Sensor node</td><td>Unidade de captura/sensoriamento identificada por UUID estável. Na v1, apenas o tipo <code>camera</code>.</td></tr>
+      <tr><td>Evento</td><td>Fato discreto detectado por um sensor node (ex.: leitura de placa, detecção de face).</td></tr>
+      <tr><td><code>batchType</code></td><td>Tipo único dos eventos de um batch. Valores na v1: <code>plate</code>, <code>face</code>.</td></tr>
+      <tr><td>Detecção</td><td>Ato do Ente Privado de localizar um padrão na imagem (placa, rosto) sem atribuir identidade.</td></tr>
+      <tr><td>Identificação</td><td>Cruzamento com bases e atribuição de identidade a uma detecção. Prerrogativa exclusiva do Ente Público (§6.6).</td></tr>
+      <tr><td>Evidência</td><td>Imagem que evidencia uma detecção. Pode ser representada de diversas formas — por exemplo, um recorte fechado em alta resolução (<code>evidenceUrl</code>) e um frame de contexto mais aberto da cena (<code>contextEvidence.url</code>).</td></tr>
+      <tr><td>Bounding box</td><td>Retângulo que localiza a detecção dentro do frame de contexto. Representado pelos quatro cantos em pixels absolutos de <code>contextEvidence</code> — <code>detectionBoxX1</code>/<code>detectionBoxY1</code> (superior-esquerdo) e <code>detectionBoxX2</code>/<code>detectionBoxY2</code> (inferior-direito). Ver §6.5.</td></tr>
+    </tbody>
+  </table></div>
+
+  <h4>Vídeo</h4>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Termo</th><th>Definição</th></tr></thead>
+    <tbody>
+      <tr><td>HLS</td><td>HTTP Live Streaming — protocolo de entrega de vídeo em segmentos (<code>.m3u8</code>).</td></tr>
+      <tr><td>Live / VOD</td><td>Modalidades de reprodução: ao vivo (live) vs. histórico gravado (VOD, <em>Video on Demand</em>).</td></tr>
+      <tr><td>Sessão de playback</td><td>Contexto criado por <code>POST /video/playback/{id}/session</code>; a <code>streamUrl</code> tem TTL curto para início e a sessão dura até 4h após conectada.</td></tr>
+      <tr><td>LPR</td><td><em>License Plate Recognition</em> — leitura automatizada de placas; capability <code>lpr</code>.</td></tr>
+      <tr><td>Catálogo de descoberta</td><td>Janela de vídeo disponível (<code>firstClipDate</code>/<code>lastClipDate</code>) e seus gaps.</td></tr>
+      <tr><td>Discontinuity</td><td>Intervalo sem gravação dentro da janela disponível.</td></tr>
+    </tbody>
+  </table></div>
+
+  <h4>Autenticação e segurança</h4>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Termo</th><th>Definição</th></tr></thead>
+    <tbody>
+      <tr><td>API key</td><td>Credencial opaca de longa duração, apresentada no header <code>X-API-Key</code> sobre TLS. Emitida pela parte que expõe o endpoint.</td></tr>
+      <tr><td>Escopo (scope)</td><td>Permissão no padrão <code>eixo:recurso:ação</code> vinculada à API key no servidor (§3.4).</td></tr>
+      <tr><td>IP allowlist</td><td>Restrição de uma API key a um conjunto de IPs/ranges de origem acordados.</td></tr>
+      <tr><td>Pre-signed URL (URL pré-assinada)</td><td>URL com credenciais embutidas, TTL curto (≤ 5 min) e single-use. Usada para <code>streamUrl</code> e <code>evidenceUrl</code>.</td></tr>
+      <tr><td>Problem Details</td><td>Formato canônico de erro (RFC 7807) usado por todos os endpoints (§1.4).</td></tr>
+      <tr><td>Rate limit</td><td>Limite de requisições por janela; excedentes recebem <code>429</code> com header <code>Retry-After</code>.</td></tr>
+    </tbody>
+  </table></div>
+
+  <h4>Contrapartida e qualidade</h4>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Termo</th><th>Definição</th></tr></thead>
+    <tbody>
+      <tr><td>Contra partida (feedback)</td><td>Retorno agregado e periódico do Ente Público sobre o impacto dos dados recebidos (Eixo 5).</td></tr>
+      <tr><td>Resultado Gerado</td><td>Resultado operacional reportado na contrapartida: <code>recuperacao</code>, <code>apreensao</code>, <code>investigacao</code>.</td></tr>
+      <tr><td>SLO</td><td><em>Service Level Objective</em> — metas de latência/disponibilidade por endpoint (§8.2).</td></tr>
+      <tr><td>SLA</td><td><em>Service Level Agreement</em> — compromissos de qualidade de mídia do vídeo (§5.4).</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>1.3 Versionamento</h3>
+  <p>O versionamento do protocolo é transportado no header <strong><code>X-API-Version: 1</code></strong>. NÃO é colocado no path. Isto reduz a fricção de leitura em logs e ferramentas (cURL, proxies) para o integrador público e mantém os paths estáveis ao longo de versões compatíveis.</p>
+  <p>Requisições sem o header DEVERIAM ser interpretadas como versão corrente; o doc recomenda que clientes enviem o header explicitamente.</p>
+
+  <h3>1.4 Erros</h3>
+  <p>Todos os endpoints — sem exceção — respondem erros no formato <a href="https://www.rfc-editor.org/rfc/rfc7807">RFC 7807 — Problem Details</a>:</p>
+  <pre><code>{
+  "type": "https://protocolo-nacional.dev/problems/insufficient-scope",
+  "title": "Insufficient scope",
+  "status": 403,
+  "detail": "Required scope: video:recorded:read"
+}</code></pre>
+
+  <!-- ===================== 2. PERFIS ===================== -->
+  <h2 id="sec2">2. Perfis de Conformidade</h2>
+  <p>O PABIP é declarado por <strong>perfis granulares</strong>. Um ente privado declara cada perfil que implementa em sua documentação pública; entes públicos consomem apenas o que está declarado. A conformidade é avaliada <strong>por perfil</strong>, não em bloco.</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Perfil</th><th>Cobre</th><th>Depende de</th></tr></thead>
+    <tbody>
+      <tr><td><code>sensor-nodes</code></td><td>Manifesto de nós tipo <code>camera</code> (listagem + detalhe)</td><td>—</td></tr>
+      <tr><td><code>video-live</code></td><td>Streaming ao vivo via HLS</td><td><code>sensor-nodes</code></td></tr>
+      <tr><td><code>video-recorded</code></td><td>Histórico via HLS VOD + catálogo de descoberta</td><td><code>sensor-nodes</code></td></tr>
+      <tr><td><code>image-analytics-plates</code></td><td>Envio de batches de placa + detalhe de evento</td><td>—</td></tr>
+      <tr><td><code>image-analytics-faces</code></td><td>Envio de batches de face + detalhe de evento</td><td>—</td></tr>
+      <tr><td><code>feedback</code></td><td>Contra partida agregada de resultados gerados</td><td>—</td></tr>
+    </tbody>
+  </table></div>
+  <p>As dependências são <strong>normativas</strong>: um ente público que consome <code>video-live</code> DEVE poder consumir também <code>sensor-nodes</code>. Um ente privado que declara <code>video-live</code> DEVE declarar <code>sensor-nodes</code>.</p>
+
+  <!-- ===================== 3. EIXO 1 ===================== -->
+  <h2 id="sec3">3. Eixo 1 — Autenticação</h2>
+
+  <h3>3.1 Um modelo único nos dois sentidos</h3>
+  <p>O PABIP normatiza <strong>um único modelo</strong> de autenticação — <strong>API key opaca sobre TLS, com IP allowlist</strong> — aplicado em ambas as direções de fluxo. Um único conjunto de regras vale tanto para quem consome dados (Ente Público → Ente Privado) quanto para quem publica detecções (Ente Privado → Ente Público): a parte que origina a requisição apresenta sua API key no header <strong><code>X-API-Key</code></strong>, sobre conexão TLS.</p>
+  <p>Padronizar um modelo único — em vez de prescrever métodos distintos por direção — mantém o protocolo neutro entre implementadores e evita uma regra que favoreça o ente privado de referência.</p>
+  <p><strong>Três camadas, normativas nos dois sentidos:</strong></p>
+  <ul>
+    <li><strong>API key opaca</strong> — credencial de longa duração, emitida pela parte que expõe o endpoint (o servidor) e entregue à parte que origina a requisição (o cliente) por canal seguro. Apresentada em header <code>X-API-Key</code> a cada requisição. NÃO DEVE trafegar em URL.</li>
+    <li><strong>TLS obrigatório</strong> — toda requisição DEVE trafegar sobre TLS. É o que garante confidencialidade da credencial no fio e autenticação do servidor.</li>
+    <li><strong>IP allowlist</strong> — o servidor DEVERIA restringir cada key a um conjunto de IPs ou ranges de origem acordados, como camada adicional contra reuso de credencial vazada.</li>
+  </ul>
+  <p><strong>Validade e rotação.</strong> A API key tem validade longa e não expira por uso. DEVERIA ser rotacionada semestralmente, com <strong>janela de sobreposição</strong> — duas keys válidas durante a troca — para que a rotação não cause indisponibilidade. Coordenar a virada é responsabilidade da parte que expõe o endpoint (que emite a key).</p>
+  <p><strong>Redação em logs.</strong> O valor do header <code>X-API-Key</code> NUNCA DEVE aparecer em log. Um identificador derivado da key (prefixo ou hash) PODE ser registrado para rastreabilidade — o que nunca pode ser logado é a key em si. Como a key é um segredo de longa duração que viaja em toda requisição, vazamento em log é o principal vetor de risco do modelo — e a mitigação que depende diretamente do implementador.</p>
+
+  <h3>3.2 Ente Público → Ente Privado: consumo autenticado por API key</h3>
+  <p>Para consumir vídeo e dados, o ente público apresenta sua API key no header <code>X-API-Key</code>, sobre TLS:</p>
+  <pre><code>GET /sensor-nodes HTTP/1.1
+Host: ente-privado.tld
+X-API-Key: ak_live_8f3c2b...
+X-API-Version: 1</code></pre>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Header</th><th>Obrigatório</th><th>Descrição</th></tr></thead>
+    <tbody>
+      <tr><td><code>X-API-Key</code></td><td>sim</td><td>API key de longa duração. NÃO DEVE trafegar em URL ou em logs.</td></tr>
+    </tbody>
+  </table></div>
+  <ul>
+    <li>A API key DEVE ser apresentada em <strong>todas</strong> as chamadas, sempre sobre TLS.</li>
+    <li><strong>Não há endpoint de login nem de refresh.</strong> A key é provisionada out-of-band e usada diretamente. Isto elimina o ciclo de vida de token e simplifica o fluxo de quem implementa.</li>
+    <li>A emissão de credenciais é <strong>prerrogativa do Ente Privado</strong> (que expõe os endpoints de consumo). O Ente Público nunca auto-provisiona acesso.</li>
+  </ul>
+  <p><strong>IP allowlist.</strong> O ente privado DEVERIA restringir cada API key a um conjunto de IPs ou ranges de origem acordados. Requisições de origem não autorizada DEVEM ser rejeitadas antes mesmo da validação da key.</p>
+  <p><strong>Rate limit.</strong> Para mitigar abuso e uso de credencial vazada, o ente privado DEVE aplicar:</p>
+  <ul>
+    <li>5 requisições com credencial inválida/min por <code>X-API-Key</code>.</li>
+    <li>20 requisições com credencial inválida/min por IP de origem.</li>
+    <li>Após 5 falhas consecutivas na mesma key, lockout exponencial.</li>
+  </ul>
+  <p>Tentativas que excedam o limite recebem <code>429</code> com header <code>Retry-After</code> indicando segundos até liberação. O <code>type</code> do Problem Details é <code>https://protocolo-nacional.dev/problems/rate_limited</code>.</p>
+  <p><strong>Taxonomia de erros canônica.</strong> Todos sob <code>https://protocolo-nacional.dev/problems/</code>:</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th><code>type</code></th><th>HTTP status</th><th>Quando</th></tr></thead>
+    <tbody>
+      <tr><td><code>invalid_request</code></td><td><span style="color:var(--color-vermelho-erro);font-weight:600">400</span></td><td>Requisição malformada, header ausente.</td></tr>
+      <tr><td><code>invalid_api_key</code></td><td><span style="color:var(--color-vermelho-erro);font-weight:600">401</span></td><td><code>X-API-Key</code> ausente, desconhecida ou inválida.</td></tr>
+      <tr><td><code>key_disabled</code></td><td><span style="color:var(--color-vermelho-erro);font-weight:600">403</span></td><td>Key existe mas foi revogada/suspensa.</td></tr>
+      <tr><td><code>rate_limited</code></td><td><span style="color:var(--color-vermelho-erro);font-weight:600">429</span></td><td>Limite de tentativas excedido (ver acima).</td></tr>
+    </tbody>
+  </table></div>
+  <p><strong>Audit log (LGPD).</strong> O ente privado DEVE registrar cada tentativa de autenticação, sucesso ou falha, contendo no mínimo: identificador da key (um derivado — prefixo ou hash —, NUNCA o valor da key), IP de origem, timestamp e resultado (status HTTP + <code>type</code> em caso de erro). Retenção mínima 180 dias.</p>
+
+  <h3>3.3 Ente Privado → Ente Público: publicação autenticada por API key</h3>
+  <p>Para publicar batches de detecções em <code>POST /image-analytics/events</code>, o ente privado autentica pelo mesmo modelo (§3.2): apresenta sua API key no header <code>X-API-Key</code>, sobre TLS:</p>
+  <pre><code>POST /image-analytics/events HTTP/1.1
+Host: ente-publico.tld
+Content-Type: application/json
+X-API-Version: 1
+X-API-Key: ak_live_2b91f0...</code></pre>
+  <ul>
+    <li>A API key é <strong>emitida pelo Ente Público</strong> (que expõe o endpoint de eventos) e entregue ao Ente Privado por canal seguro. Entes privados nunca auto-provisionam.</li>
+    <li><strong>Autorização por escopo.</strong> A key tem escopo de escrita vinculado no servidor, correspondente ao tipo de detecção publicada (<code>image-analytics:plate:write</code> ou <code>image-analytics:face:write</code> — ver §3.4). O <code>batchType</code> do envelope DEVE ser coerente com o escopo concedido à key.</li>
+    <li><strong>IP allowlist.</strong> O ente público DEVERIA restringir a key aos IPs de egress acordados do ente privado.</li>
+    <li><strong>Rotação.</strong> A API key DEVERIA ser rotacionada semestralmente, com janela de sobreposição (duas keys válidas durante a troca) para não interromper a publicação. Coordenar a virada é responsabilidade do Ente Público (que expõe o endpoint).</li>
+  </ul>
+
+  <h3>3.4 Escopos</h3>
+  <p>Escopos vinculam-se a cada API key no servidor (mapa <code>key → escopos</code>) e seguem o padrão <code>eixo:recurso:ação</code>. Como o modelo é único nos dois sentidos (§3.1), há escopos de leitura (consumo, fluxo Ente Público → Ente Privado) e de escrita (publicação, fluxo Ente Privado → Ente Público):</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Escopo</th><th>Uso</th></tr></thead>
+    <tbody>
+      <tr><td><code>video:live:read</code></td><td>Consumo de stream ao vivo</td></tr>
+      <tr><td><code>video:recorded:read</code></td><td>Consumo de histórico (catálogo + VOD)</td></tr>
+      <tr><td><code>image-analytics:plate:read</code></td><td>Consumo de detalhe de evento de placa</td></tr>
+      <tr><td><code>image-analytics:face:read</code></td><td>Consumo de detalhe de evento de face</td></tr>
+      <tr><td><code>image-analytics:plate:write</code></td><td>Ente Privado publica batches de placa no ente público</td></tr>
+      <tr><td><code>image-analytics:face:write</code></td><td>Ente Privado publica batches de face no ente público</td></tr>
+      <tr><td><code>sensor-node:camera:read</code></td><td>Listagem e detalhe de nós tipo câmera</td></tr>
+      <tr><td><code>feedback:write</code></td><td>Ente Público publica contra partida no ente privado</td></tr>
+    </tbody>
+  </table></div>
+  <p>A API key é opaca e não carrega os escopos no próprio valor; o servidor resolve os escopos concedidos a partir da key apresentada. Toda chamada DEVE ser autorizada contra o(s) escopo(s) exigido(s) pelo endpoint alvo — incluindo a publicação de detecções (§6.1), cujo escopo de escrita DEVE ser coerente com o <code>batchType</code> do envelope.</p>
+
+  <!-- ===================== 4. EIXO 2 ===================== -->
+  <h2 id="sec4">4. Eixo 2 — Sensor Nodes (Pontos de Sensoriamento)</h2>
+  <p>Sensor nodes são unidades de captura/sensoriamento. Na v1, o único tipo normatizado é <code>camera</code>. Outros tipos (drones, alarmes sonoros, sensores Verisure, etc.) ficam fora do escopo desta versão.</p>
+  <p>O termo é deliberadamente <strong>genérico — "sensor node", não "câmera"</strong>. O protocolo é desenhado para expandir a outras fontes de sensoriamento (alarmes, sensores sonoros, presença) sem reescrever o eixo: o que muda entre tipos é o <code>nodeType</code> e as <code>capabilities</code>, não a estrutura do nó. Tratar o nó como sensor desde já evita um acoplamento à câmera que custaria caro ao adicionar o próximo tipo.</p>
+
+  <h3>4.1 Endpoints</h3>
+  <pre><code>GET /sensor-nodes                              → lista paginada (payload enxuto)
+GET /sensor-nodes/{id}                         → detalhe (payload rico)</code></pre>
+  <p>A listagem aceita filtros por <code>nodeType</code> e demais campos do contrato (cidade, estado, capabilities, etc.).</p>
+
+  <h4>Paginação</h4>
+  <p><code>GET /sensor-nodes</code> é paginado por página (não por cursor).</p>
+  <p>Query params:</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Param</th><th>Default</th><th>Restrição</th><th>Descrição</th></tr></thead>
+    <tbody>
+      <tr><td><code>page</code></td><td><code>1</code></td><td>inteiro ≥ 1</td><td>Número da página (1-indexed).</td></tr>
+      <tr><td><code>pageSize</code></td><td><code>100</code></td><td>inteiro 1..500</td><td>Tamanho da página. Entes Privados DEVEM aceitar até 500.</td></tr>
+    </tbody>
+  </table></div>
+  <p>Envelope da resposta:</p>
+  <pre><code>{
+  "items": [ ... ],
+  "page": 1,
+  "pageSize": 100,
+  "total": 16500,
+  "totalPages": 165
+}</code></pre>
+  <p><strong>Rate limit.</strong> O ente privado DEVE aplicar limite de <strong>60 req/min por API key</strong>. Excedentes recebem <code>429</code> com <code>type</code> <code>https://protocolo-nacional.dev/problems/rate_limited</code> e header <code>Retry-After</code>.</p>
+
+  <h3>4.2 Payload da listagem</h3>
+  <p>Cada item dentro de <code>items</code> retornado por <code>GET /sensor-nodes</code> DEVE expor:</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Campo</th><th>Tipo</th><th>Descrição</th></tr></thead>
+    <tbody>
+      <tr><td><code>id</code></td><td>UUID</td><td>Identificador estável do nó</td></tr>
+      <tr><td><code>nodeType</code></td><td>string</td><td>Tipo do nó. Na v1, apenas <code>camera</code></td></tr>
+      <tr><td><code>title</code></td><td>string</td><td>Nome de exibição</td></tr>
+      <tr><td><code>latitude</code></td><td>number</td><td>WGS84</td></tr>
+      <tr><td><code>longitude</code></td><td>number</td><td>WGS84</td></tr>
+      <tr><td><code>address</code></td><td>object</td><td>Endereço estruturado (ver §4.4)</td></tr>
+      <tr><td><code>capabilities</code></td><td>string[]</td><td>Subset de <code>[live, recorded, lpr, facial]</code> declarado por nó</td></tr>
+      <tr><td><code>partnerName</code></td><td>string</td><td>Nome do parceiro (Ente Privado) que opera o nó</td></tr>
+    </tbody>
+  </table></div>
+  <p>O Ente Público DEVE persistir <code>partnerName</code>, pois é a base para atribuir a contrapartida (§7) à rede de origem.</p>
+  <p>Os valores possíveis em <code>capabilities</code>:</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Valor</th><th>Significado</th></tr></thead>
+    <tbody>
+      <tr><td><code>live</code></td><td>O nó serve stream HLS ao vivo (Eixo 3).</td></tr>
+      <tr><td><code>recorded</code></td><td>O nó tem histórico HLS VOD + catálogo de descoberta (Eixo 3).</td></tr>
+      <tr><td><code>lpr</code></td><td>O nó produz eventos <code>plate</code> (Eixo 4).</td></tr>
+      <tr><td><code>facial</code></td><td>O nó produz eventos <code>face</code> (Eixo 4).</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>4.3 Payload do detalhe</h3>
+  <p><code>GET /sensor-nodes/{id}</code> retorna o mesmo conjunto de campos da listagem.</p>
+  <p><strong>404 normativo.</strong> Quando <code>{id}</code> não corresponde a nenhum sensor node, o ente privado DEVE responder <code>404</code> com <code>type</code> <code>https://protocolo-nacional.dev/problems/sensor-node-not-found</code> (mesmo <code>type</code> usado em §5.3, para uniformidade entre eixos).</p>
+  <p><strong>Cache HTTP.</strong> O ente privado DEVE responder com <code>Cache-Control: private, max-age=1800</code> (30 min). Item por ID muda raramente; cliente pode reutilizar a resposta dentro desta janela.</p>
+  <p><strong>Rate limit.</strong> 120 req/min por API key. Excedentes recebem <code>429</code> com <code>type</code> <code>https://protocolo-nacional.dev/problems/rate_limited</code> e header <code>Retry-After</code>.</p>
+
+  <h3>4.4 Estrutura de <code>address</code></h3>
+  <pre><code>{
+  "streetAddress": "Avenida Presidente Vargas",
+  "number": "1000",
+  "complement": "esquina com Rua Uruguaiana",
+  "neighborhood": "Centro",
+  "city": "Rio de Janeiro",
+  "ibgeCityCode": "3304557",
+  "state": "RJ",
+  "postalCode": "20071-004",
+  "country": "BR"
+}</code></pre>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Campo</th><th>Tipo</th><th>Obrigatório</th><th>Descrição</th></tr></thead>
+    <tbody>
+      <tr><td><code>streetAddress</code></td><td>string</td><td>sim</td><td>Logradouro (avenida, rua, alameda).</td></tr>
+      <tr><td><code>number</code></td><td>string</td><td>não</td><td>Número do imóvel ou referência. String para tolerar <code>s/n</code>, <code>100A</code>, etc.</td></tr>
+      <tr><td><code>complement</code></td><td>string</td><td>não</td><td>Complemento ou referência adicional.</td></tr>
+      <tr><td><code>neighborhood</code></td><td>string</td><td>sim</td><td>Bairro.</td></tr>
+      <tr><td><code>city</code></td><td>string</td><td>sim</td><td>Município por extenso, conforme grafia oficial do IBGE.</td></tr>
+      <tr><td><code>ibgeCityCode</code></td><td>string</td><td>sim</td><td>Código IBGE do município — string de 7 dígitos. Ver <a href="https://www.ibge.gov.br/explica/codigos-dos-municipios.php">tabela oficial</a>.</td></tr>
+      <tr><td><code>state</code></td><td>string</td><td>sim</td><td>Unidade federativa em sigla de 2 letras (ISO 3166-2:BR).</td></tr>
+      <tr><td><code>postalCode</code></td><td>string</td><td>não</td><td>CEP em formato <code>NNNNN-NNN</code>.</td></tr>
+      <tr><td><code>country</code></td><td>string</td><td>sim</td><td>País em ISO 3166-1 alpha-2 (default <code>BR</code>).</td></tr>
+    </tbody>
+  </table></div>
+  <p><strong>Validação.</strong> O endereço é estruturado justamente para evitar dados redundantes ou mal-formados. O <code>number</code> NÃO DEVE ser repetido dentro de <code>streetAddress</code> (o logradouro não carrega o número); o <code>postalCode</code>, quando presente, DEVE seguir o formato <code>NNNNN-NNN</code>. Cada campo carrega um e apenas um dado — sem duplicar informação entre campos.</p>
+  <p>Todos os identificadores deste protocolo usam <strong>camelCase</strong>.</p>
+
+  <!-- ===================== 5. EIXO 3 ===================== -->
+  <h2 id="sec5">5. Eixo 3 — Vídeo (live + histórico)</h2>
+
+  <h3>5.1 Modelo</h3>
+  <p>Live e histórico são duas modalidades do mesmo verbo: <strong>reprodução de vídeo</strong>. O que muda é o cursor temporal — "agora" vs. "passado". O catálogo do que existe gravado (<code>recordings</code>) é <strong>descoberta</strong>, não consumo.</p>
+  <p>O eixo é nomeado <strong>Vídeo</strong>, mas seus endpoints vivem sob o submódulo <code>/video/playback</code>.</p>
+
+  <h3>5.2 Endpoints</h3>
+  <pre><code>POST /video/playback/{id}/session                   → cria sessão; retorna streamUrl HLS
+GET  /video/playback/{id}/recordings                → catálogo de descoberta</code></pre>
+  <p>Aqui <code>{id}</code> é o <code>id</code> do sensor node (§4). Players HLS frequentemente não suportam headers de autenticação como <code>X-API-Key</code>. O PABIP resolve isto <strong>sem fallback inseguro</strong>: o cliente nunca bate diretamente em um <code>.m3u8</code>. Ele abre uma sessão (autenticada por <code>X-API-Key</code>) e recebe uma <code>streamUrl</code> pré-assinada — URL com credenciais embutidas — que o player consome sem precisar de header.</p>
+  <div class="callout">
+    <span class="callout-title">Por que sessão + URL pré-assinada garante segurança.</span>
+    <p>O PABIP define em duas etapas: (1) o <strong>acesso é sempre autenticado</strong> — só quem apresenta uma <code>X-API-Key</code> válida e com escopo abre uma sessão, e cada abertura fica registrada em audit log; (2) a <code>streamUrl</code> resultante é <strong>pré-assinada, single-use e de TTL curto (≤ 5 min)</strong> — serve para iniciar uma única reprodução e expira logo, então um link vazado não vira acesso permanente. Assim a credencial de longa duração nunca trafega para o player, e o que ele recebe é um token efêmero e descartável. É o que permite saber <strong>quem assistiu o quê e quando</strong> sem confiar na disciplina de quem segura o link.</p>
+  </div>
+  <p><strong>Requisição:</strong></p>
+  <pre><code>POST /video/playback/{id}/session HTTP/1.1
+Host: ente-privado.tld
+X-API-Key: &lt;api-key&gt;
+Content-Type: application/json
+X-API-Version: 1
+
+{
+  "startDate": "2026-05-08T13:00:00-03:00",
+  "endDate":   "2026-05-08T14:00:00-03:00"
+}</code></pre>
+  <p>Body opcional. Ambos os campos ausentes → sessão <strong>live</strong>. Ambos presentes → sessão <strong>VOD</strong>.</p>
+  <p><strong>Resposta (200 OK):</strong></p>
+  <pre><code>{
+  "streamUrl": "https://...ente-privado.tld/stream.m3u8?token=...",
+  "expiresIn": 300
+}</code></pre>
+  <p>A playlist HLS servida tem <code>#EXT-X-ENDLIST</code> quando a sessão é VOD; sem <code>#EXT-X-ENDLIST</code> quando é live.</p>
+  <p><strong>Contrato da <code>streamUrl</code> pré-assinada.</strong> Dois tempos distintos:</p>
+  <ul>
+    <li><strong>TTL da URL (validade de início):</strong> a <code>streamUrl</code> contém credenciais embutidas e tem <strong>TTL ≤ 5 min</strong> (campo <code>expiresIn</code>). É o tempo máximo entre a emissão da URL e o início da reprodução.</li>
+    <li><strong>Duração da sessão (após iniciada):</strong> uma vez que o player se conecta, a sessão fica ativa por <strong>até 4 horas</strong> (configurável pelo ente privado); a reprodução não depende mais da URL original. Quando a sessão expirar, o cliente DEVE abrir nova sessão.</li>
+  </ul>
+  <p>Requisitos adicionais:</p>
+  <ul>
+    <li><strong>Single-use:</strong> a <code>streamUrl</code> DEVE permitir iniciar uma sessão <strong>uma única vez</strong>. Tentativas posteriores de iniciar com a mesma URL DEVEM ser rejeitadas, mesmo dentro do TTL.</li>
+    <li><strong>Validação de Origin:</strong> o ente privado DEVERIA validar o header <code>Origin</code> da requisição como camada adicional de defesa.</li>
+  </ul>
+  <p>Validações do body:</p>
+  <ul>
+    <li>Sem <code>startDate</code> nem <code>endDate</code> → <strong>live</strong>.</li>
+    <li>Ambos (ISO 8601), no passado, intervalo válido → <strong>VOD</strong>.</li>
+    <li>Apenas <code>startDate</code> OU apenas <code>endDate</code> → <strong>400 Bad Request</strong>.</li>
+    <li><code>startDate</code> e/ou <code>endDate</code> no futuro → <strong>400 Bad Request</strong>.</li>
+    <li>Intervalo sobrepondo uma discontinuity de <code>recordings</code> ou fora da janela → <strong>416 Range Not Satisfiable</strong>.</li>
+  </ul>
+  <p><strong>Escopo dependente do modo.</strong> O ente privado DEVE exigir o escopo correspondente ao modo resolvido pelo body:</p>
+  <ul>
+    <li>Body vazio (sessão live) → escopo <code>video:live:read</code>.</li>
+    <li>Body com <code>startDate</code> e <code>endDate</code> (sessão VOD) → escopo <code>video:recorded:read</code>.</li>
+  </ul>
+  <p>API key sem o escopo aplicável recebe <code>403</code> com <code>type</code> <code>https://protocolo-nacional.dev/problems/insufficient-scope</code> indicando o escopo exigido.</p>
+  <p><strong>Rate limit.</strong> 120 req/min por API key. Excedentes recebem <code>429</code> com <code>type</code> <code>https://protocolo-nacional.dev/problems/rate_limited</code> e header <code>Retry-After</code>.</p>
+
+  <h3>5.3 Catálogo de descoberta (<code>recordings</code>)</h3>
+  <pre><code>{
+  "firstClipDate": "2026-05-01T00:00:00Z",
+  "lastClipDate": "2026-05-08T14:00:00Z",
+  "discontinuities": [
+    { "start": "2026-05-03T12:30:00Z", "finish": "2026-05-03T13:10:00Z" },
+    { "start": "2026-05-06T02:00:00Z", "finish": "2026-05-06T02:05:00Z" }
+  ]
+}</code></pre>
+  <ul>
+    <li><code>firstClipDate</code> e <code>lastClipDate</code> delimitam a janela disponível.</li>
+    <li><code>discontinuities</code> enumera os gaps absolutos dentro dessa janela.</li>
+    <li>O cliente que pretende reproduzir um trecho DEVE checar a sobreposição com <code>discontinuities</code> antes de pedir a playlist VOD.</li>
+  </ul>
+  <p><strong>Indisponibilidade.</strong> Dois cenários têm status <code>404</code>, distinguidos pelo <code>type</code> do Problem Details (§1.4):</p>
+  <ul>
+    <li><code>https://protocolo-nacional.dev/problems/sensor-node-not-found</code> — <code>{id}</code> não corresponde a nenhum sensor node.</li>
+    <li><code>https://protocolo-nacional.dev/problems/recordings-unavailable</code> — sensor node existe, mas não há clips disponíveis (ex.: câmera offline há mais que a retenção).</li>
+  </ul>
+  <p>Cliente DEVE diferenciar pelos dois <code>type</code> para decidir entre "fonte inválida" e "fonte sem dado neste momento".</p>
+  <p><strong>Escopo.</strong> O ente privado DEVE exigir escopo <code>video:recorded:read</code>.</p>
+  <p><strong>Rate limit.</strong> 120 req/min por API key. Excedentes recebem <code>429</code> com <code>type</code> <code>https://protocolo-nacional.dev/problems/rate_limited</code> e header <code>Retry-After</code>.</p>
+
+  <h3>5.4 Qualidade mínima e SLA</h3>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Item</th><th>Mínimo</th></tr></thead>
+    <tbody>
+      <tr><td>Resolução</td><td>720p</td></tr>
+      <tr><td>Frame rate</td><td>10 fps</td></tr>
+      <tr><td>Codec</td><td>H.264</td></tr>
+      <tr><td>Bitrate</td><td>≥ 768 kbps</td></tr>
+      <tr><td>Latência (live)</td><td>&lt; 10 s</td></tr>
+      <tr><td>Disponibilidade</td><td>≥ 95 % mensal (live e histórico)</td></tr>
+      <tr><td>Retenção mínima (histórico)</td><td>7 dias</td></tr>
+    </tbody>
+  </table></div>
+  <p>Nó abaixo dos mínimos é <strong>não-conforme</strong>, independentemente de estar operacional. O hosting das mídias é responsabilidade do ente privado.</p>
+  <p><strong>Definição de disponibilidade.</strong> Aqui, disponibilidade é medida do ponto de vista de quem consome: o <strong>percentual de tentativas de acesso a vídeo bem-sucedidas sobre os vídeos que deveriam estar disponíveis</strong> — em outras palavras, das vezes em que um operador tenta assistir (live ou um trecho dentro da janela de retenção, fora de <code>discontinuities</code>), quantas efetivamente reproduzem. <strong>Não</strong> se trata de uptime de componente em painel de observabilidade, mas da experiência real de reprodução.</p>
+
+  <!-- ===================== 6. EIXO 4 ===================== -->
+  <h2 id="sec6">6. Eixo 4 — Analíticos de Imagem</h2>
+  <p>Este eixo trata de analíticos extraídos de imagens — sejam elas imagens estáticas ou frames de vídeo. Cobre captura por câmeras de vídeo, câmeras estáticas estilo Flock e, no futuro, outras modalidades de mídia analisada.</p>
+
+  <h3>6.1 Transporte</h3>
+  <p>O PABIP normatiza apenas o sentido <strong>ente privado → ente público</strong> via webhook:</p>
+  <pre><code>POST /image-analytics/events HTTP/1.1
+Host: ente-publico.tld
+Content-Type: application/json
+X-API-Version: 1
+X-API-Key: &lt;api-key&gt;</code></pre>
+  <p>Autenticação segue o modelo de API key (§3.3). A key DEVE ter escopo de escrita coerente com o <code>batchType</code> do envelope (<code>image-analytics:plate:write</code> ou <code>image-analytics:face:write</code>, §3.4).</p>
+  <p><strong>Resposta de sucesso.</strong> Aceitação é <strong>all-or-nothing</strong>: o ente público valida o envelope e responde <code>202 Accepted</code> com body mínimo, ou rejeita o batch inteiro com <code>4xx</code>.</p>
+  <pre><code>{
+  "batchId": "uuid-batch",
+  "acceptedCount": 80
+}</code></pre>
+  <p><code>acceptedCount</code> DEVE refletir o número de eventos aceitos no batch — que, pelo all-or-nothing, é o total de eventos do envelope. Processamento dos eventos individuais ocorre após o <code>202</code>; disponibilidade em <code>GET /image-analytics/{eventId}</code> é assíncrona e este protocolo NÃO prescreve a latência entre aceitação e disponibilidade.</p>
+  <p><strong>Throughput mínimo (normativo).</strong> Por ente privado autenticado, o ente público DEVE suportar:</p>
+  <ul>
+    <li><strong>100 req/s sustentado.</strong></li>
+    <li><strong>300 req/s em pico (rajadas).</strong></li>
+  </ul>
+  <p>Excedentes podem ser rejeitados com <code>429</code> (ver taxonomia abaixo). Com batches de até 500 eventos, esse mínimo cobre confortavelmente cardinalidades na ordem de 100M+ eventos/mês.</p>
+  <p><strong>Payload máximo.</strong> O ente público DEVE aceitar payloads de até <strong>1 MB</strong> por requisição. Excedentes recebem <code>413</code> com <code>type</code> <code>https://protocolo-nacional.dev/problems/payload_too_large</code>. (Justificativa: um batch realista de 500 eventos <code>plate</code> com todos os campos opcionais preenchidos ocupa ~250 KB; 1 MB oferece folga para evolução aditiva de schema.)</p>
+  <p><strong>Timeout do ente privado.</strong> O ente privado DEVE configurar timeout de <strong>10 segundos</strong> para a requisição. Após esse tempo sem resposta, a tentativa é considerada falha e entra no fluxo de retry abaixo.</p>
+  <p><strong>Política de retry do ente privado.</strong> Em caso de <code>5xx</code>, <code>429</code> ou timeout, o ente privado DEVE aplicar exponential backoff com jitter ±25%:</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Tentativa</th><th>Espera base</th><th>Janela com jitter</th></tr></thead>
+    <tbody>
+      <tr><td>1ª retry</td><td>1s</td><td>0.75s – 1.25s</td></tr>
+      <tr><td>2ª retry</td><td>2s</td><td>1.5s – 2.5s</td></tr>
+    </tbody>
+  </table></div>
+  <p>Máximo 2 retries (3 envios contando o original). O teto deliberadamente baixo evita que, sob indisponibilidade do ente público, uma frota de entes privados insista muitas vezes sobre a mesma requisição e congestione a fila do ente público. Idempotência é garantida pela dupla camada <code>batchId</code>/<code>eventId</code> documentada em §6.2 — reenviar com o mesmo <code>batchId</code> é seguro e DEVE preservar os identificadores originais.</p>
+  <p><strong>Taxonomia de erros canônica.</strong> Todos sob <code>https://protocolo-nacional.dev/problems/</code>:</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th><code>type</code></th><th>HTTP status</th><th>Quando</th></tr></thead>
+    <tbody>
+      <tr><td><code>invalid_envelope</code></td><td><span style="color:var(--color-vermelho-erro);font-weight:600">400</span></td><td>Envelope malformado, campos ausentes, <code>batchCount</code> ≠ <code>events.length</code>, mistura de tipos.</td></tr>
+      <tr><td><code>invalid_api_key</code></td><td><span style="color:var(--color-vermelho-erro);font-weight:600">401</span></td><td><code>X-API-Key</code> ausente, inválida ou revogada.</td></tr>
+      <tr><td><code>insufficient_scope</code></td><td><span style="color:var(--color-vermelho-erro);font-weight:600">403</span></td><td>Token válido mas sem o escopo de escrita coerente com o <code>batchType</code>.</td></tr>
+      <tr><td><code>batch_already_processed</code></td><td><span style="color:var(--color-vermelho-erro);font-weight:600">409</span></td><td><code>batchId</code> já recebido e processado (idempotência).</td></tr>
+      <tr><td><code>payload_too_large</code></td><td><span style="color:var(--color-vermelho-erro);font-weight:600">413</span></td><td>Payload excede 1 MB.</td></tr>
+      <tr><td><code>rate_limited</code></td><td><span style="color:var(--color-vermelho-erro);font-weight:600">429</span></td><td>Throughput excede limite do ente privado; header <code>Retry-After</code>.</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>6.2 Envelope em batch</h3>
+  <pre><code>{
+  "batchId": "uuid-batch",
+  "batchTime": "2026-05-08T14:00:00-03:00",
+  "batchCount": 80,
+  "batchType": "plate",
+  "events": [ ... ]
+}</code></pre>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Campo</th><th>Tipo</th><th>Obrigatório</th><th>Descrição</th></tr></thead>
+    <tbody>
+      <tr><td><code>batchId</code></td><td>UUID v7</td><td>sim</td><td>Identificador único e estável do batch. Reentregas DEVEM preservá-lo.</td></tr>
+      <tr><td><code>batchTime</code></td><td>ISO 8601</td><td>sim</td><td>Instante de publicação do batch, com timezone explícito.</td></tr>
+      <tr><td><code>batchCount</code></td><td>integer</td><td>sim</td><td>Número de eventos em <code>events</code>. DEVE estar entre 1 e 500.</td></tr>
+      <tr><td><code>batchType</code></td><td>string</td><td>sim</td><td>Tipo único dos eventos do batch. Valores na v1: <code>plate</code>, <code>face</code>.</td></tr>
+      <tr><td><code>events</code></td><td>array</td><td>sim</td><td>Lista de eventos individuais. Cardinalidade entre 1 e 500.</td></tr>
+    </tbody>
+  </table></div>
+  <ul>
+    <li><strong>Batches são homogêneos:</strong> todos os eventos de um batch DEVEM ter o mesmo tipo, declarado em <code>batchType</code>. Misturar tipos no mesmo batch é violação.</li>
+    <li><strong>Idempotência em dupla camada:</strong> o ente público DEVE deduplicar por <code>eventId</code> E por <code>batchId</code>. Reentregas DEVEM preservar ambos os identificadores. Isto protege contra reentrega de batch inteiro e contra reentrega evento-a-evento.</li>
+    <li><strong>Evolução aditiva de <code>data</code>:</strong> mudanças no schema de <code>data</code> para um <code>batchType</code> existente DEVEM ser aditivas (novos campos opcionais). Remover ou renomear campos, ou alterar tipos, é considerado breaking change e exige bump de <code>X-API-Version</code>. Esta regra elimina a necessidade de versionar <code>batchType</code> em si.</li>
+  </ul>
+
+  <h3>6.3 Schema do evento individual</h3>
+  <pre><code>{
+  "eventId": "a1b2c3d4-e5f6-4789-9012-3456789abcde",
+  "eventTime": "2026-05-08T14:00:00-03:00",
+  "sensorNodeId": "uuid-camera",
+  "partnerName": "Gabriel Tecnologia",
+  "latitude": -22.9528,
+  "longitude": -43.2076,
+  "evidenceUrl": "https://...crop.jpg",
+  "data": { "...": "específico do batchType" }
+}</code></pre>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Campo</th><th>Tipo</th><th>Obrigatório</th><th>Descrição</th></tr></thead>
+    <tbody>
+      <tr><td><code>eventId</code></td><td>UUID v7</td><td>sim</td><td>Identificador único e estável do evento.</td></tr>
+      <tr><td><code>eventTime</code></td><td>ISO 8601</td><td>sim</td><td>Instante em que o evento foi detectado, com timezone explícito.</td></tr>
+      <tr><td><code>sensorNodeId</code></td><td>UUID</td><td>sim</td><td>Nó que originou o evento (mesma referência do manifesto em §4).</td></tr>
+      <tr><td><code>partnerName</code></td><td>string</td><td>sim</td><td>Nome do parceiro (Ente Privado) que originou o evento. Permite ao Ente Público atribuir a detecção à rede de origem.</td></tr>
+      <tr><td><code>latitude</code></td><td>number</td><td>sim</td><td>WGS84 do nó. Sobe à raiz por ser propriedade estável (do sensor, não do evento).</td></tr>
+      <tr><td><code>longitude</code></td><td>number</td><td>sim</td><td>WGS84 do nó.</td></tr>
+      <tr><td><code>evidenceUrl</code></td><td>string</td><td>sim</td><td>Crop em alta resolução (placa ou rosto). Evidência primária, pré-assinada.</td></tr>
+      <tr><td><code>data</code></td><td>object</td><td>sim</td><td>Conteúdo específico do <code>batchType</code> do envelope (ver §6.4 para <code>plate</code>).</td></tr>
+    </tbody>
+  </table></div>
+  <p><strong>Catálogo de <code>batchType</code> previsto:</strong></p>
+  <div class="table-wrap"><table>
+    <thead><tr><th><code>batchType</code></th><th>Significado</th><th>Status na v1.0</th></tr></thead>
+    <tbody>
+      <tr><td><code>plate</code></td><td>Leitura de placa (§6.4)</td><td>Normativo</td></tr>
+      <tr><td><code>face</code></td><td>Detecção facial (sem identificação)</td><td>Normativo</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>6.4 Esquema de <code>data</code> por <code>batchType</code></h3>
+  <p>O conteúdo de <code>data</code> depende do <code>batchType</code> do envelope. Na v1 há dois tipos normativos: <code>plate</code> e <code>face</code>. Em ambos, o crop viaja na <code>evidenceUrl</code> do envelope (§6.3) e o <code>data</code> carrega apenas o essencial à triagem inicial.</p>
+
+  <h4><code>batchType: "plate"</code></h4>
+  <p>No primeiro envio (envelope do webhook), o <code>data</code> de um evento <code>plate</code> carrega apenas o essencial à triagem inicial:</p>
+  <pre><code>{
+  "plate": "ABC1D23",
+  "confidence": 0.97
+}</code></pre>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Campo</th><th>Obrigatório</th><th>Descrição</th></tr></thead>
+    <tbody>
+      <tr><td><code>plate</code></td><td>sim</td><td>Placa reconhecida (alfanumérica, sem máscara).</td></tr>
+      <tr><td><code>confidence</code></td><td>sim</td><td>Confiança da OCR (0.0 – 1.0).</td></tr>
+    </tbody>
+  </table></div>
+  <p>O crop da placa viaja na <code>evidenceUrl</code> do envelope (§6.3); o frame de contexto mais aberto está no objeto <code>contextEvidence</code> do endpoint de detalhe (§6.5).</p>
+
+  <h4><code>batchType: "face"</code></h4>
+  <p>A detecção facial reporta apenas que <strong>um rosto foi detectado</strong> no nó, com a confiança da detecção. O crop do rosto é a evidência essencial e viaja na <code>evidenceUrl</code> do envelope (§6.3):</p>
+  <pre><code>{
+  "confidence": 0.95
+}</code></pre>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Campo</th><th>Obrigatório</th><th>Descrição</th></tr></thead>
+    <tbody>
+      <tr><td><code>confidence</code></td><td>sim</td><td>Confiança da detecção facial (0.0 – 1.0).</td></tr>
+    </tbody>
+  </table></div>
+  <div class="callout" style="border-left-color:var(--color-ambar-atencao)">
+    <span class="callout-title" style="color:var(--color-terracota)">Deleção obrigatória (categoria sensível).</span>
+    <p>Dados de detecção facial são categoria sensível e recebem tratamento mais estrito. O Ente Privado <strong>DEVE deletar</strong> a evidência de face (o crop em <code>evidenceUrl</code> e o frame de contexto associados ao evento) em até <strong>10 minutos</strong> após a detecção. O endpoint de detalhe (§6.5) serve à triagem imediata; passada a janela, o dado some na origem. Como em todo o protocolo, o cumprimento é verificável por auditoria.</p>
+  </div>
+
+  <h3>6.5 Endpoint de detalhe de evento</h3>
+  <pre><code>GET /image-analytics/{eventId}</code></pre>
+  <p>ID na rota (não query param). O acesso é sempre por ID, derivado de um evento previamente recebido. O endpoint é <strong>genérico para qualquer evento</strong> — serve tanto a <code>plate</code> quanto a <code>face</code>.</p>
+  <p><strong>Resposta:</strong></p>
+  <p>A estrutura da resposta é <strong>idêntica para qualquer tipo de evento</strong>; o que muda é o conteúdo de <code>data</code>, que é preenchido de <strong>duas formas diferentes</strong> conforme o <code>batchType</code> (<code>plate</code> ou <code>face</code>). O exemplo abaixo usa <code>batchType: plate</code>; ambas as formas de <code>data</code> no detalhe estão descritas em <strong>"<code>data</code> no detalhe"</strong>, logo adiante.</p>
+  <pre><code>{
+  "eventId": "a1b2c3d4-...",
+  "eventTime": "2026-05-08T14:00:00-03:00",
+  "sensorNodeId": "uuid-camera",
+  "partnerName": "Gabriel Tecnologia",
+  "latitude": -22.9528,
+  "longitude": -43.2076,
+  "batchType": "plate",
+  "evidenceUrl": "https://...crop.jpg",
+  "contextEvidence": {
+    "url": "https://...context.jpg",
+    "detectionBoxX1": 812,
+    "detectionBoxY1": 540,
+    "detectionBoxX2": 1004,
+    "detectionBoxY2": 631
+  },
+  "address": {
+    "streetAddress": "...",
+    "ibgeCityCode": "3304557",
+    "...": "..."
+  },
+  "data": {
+    "plate": "ABC1D23",
+    "confidence": 0.97,
+    "vehicleColor": "preto",
+    "vehicleType": "carro",
+    "vehicleBrand": "fiat",
+    "vehicleModel": "uno",
+    "vehicleManufactureYear": 2018,
+    "vehicleModelYear": 2019
+  }
+}</code></pre>
+  <p>Campos planos na raiz, somando ao envelope do evento:</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Campo</th><th>Tipo</th><th>Descrição</th></tr></thead>
+    <tbody>
+      <tr><td><code>batchType</code></td><td>string</td><td>Tipo do <code>data</code>, herdado do batch original (ver §6.3).</td></tr>
+      <tr><td><code>partnerName</code></td><td>string</td><td>Nome do parceiro (Ente Privado). Já recebido no envelope (§6.3); repetido aqui por completude.</td></tr>
+      <tr><td><code>evidenceUrl</code></td><td>string</td><td>Crop em alta resolução (placa ou rosto). Já recebido no envelope (§6.3); repetido aqui por completude.</td></tr>
+      <tr><td><code>contextEvidence</code></td><td>object</td><td>Frame mais aberto da cena + a localização da detecção nele (ver abaixo). Opcional, mas íntegro quando presente. <strong>Exclusivo do detalhe.</strong></td></tr>
+      <tr><td><code>address</code></td><td>object</td><td>Endereço completo, mesma estrutura usada em §4.4. <strong>Exclusivo do detalhe.</strong></td></tr>
+    </tbody>
+  </table></div>
+  <p><strong>Objeto <code>contextEvidence</code>.</strong> O frame de contexto e a localização da detecção nele viajam juntos em um único objeto <strong>opcional</strong>. Ou o objeto está ausente, ou está presente <strong>íntegro</strong> — não há campo "obrigatório só se outro existir". Quando presente, ele traz o frame mais aberto da cena (<code>url</code>) e os quatro cantos <code>detectionBox*</code> que localizam a detecção (placa <strong>ou</strong> rosto) dentro desse frame — sem os quais uma cena ampla com múltiplas placas/faces seria ambígua. Os cantos são <strong>coordenadas em pixels absolutos</strong> (estilo Pascal VOC) dentro de <code>url</code>; as dimensões da imagem são obtidas da própria <code>url</code> ao carregá-la, então não trafegam aqui:</p>
+  <pre><code>"contextEvidence": {
+  "url": "https://...context.jpg",
+  "detectionBoxX1": 812,
+  "detectionBoxY1": 540,
+  "detectionBoxX2": 1004,
+  "detectionBoxY2": 631
+}</code></pre>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Campo</th><th>Tipo</th><th>Obrigatório</th><th>Descrição</th></tr></thead>
+    <tbody>
+      <tr><td><code>url</code></td><td>string</td><td>sim</td><td>Frame mais aberto da cena, pré-assinado (ver pré-assinatura abaixo).</td></tr>
+      <tr><td><code>detectionBoxX1</code></td><td>integer</td><td>sim</td><td>Coordenada X do canto superior-esquerdo da detecção, em pixels.</td></tr>
+      <tr><td><code>detectionBoxY1</code></td><td>integer</td><td>sim</td><td>Coordenada Y do canto superior-esquerdo da detecção, em pixels.</td></tr>
+      <tr><td><code>detectionBoxX2</code></td><td>integer</td><td>sim</td><td>Coordenada X do canto inferior-direito da detecção, em pixels.</td></tr>
+      <tr><td><code>detectionBoxY2</code></td><td>integer</td><td>sim</td><td>Coordenada Y do canto inferior-direito da detecção, em pixels.</td></tr>
+    </tbody>
+  </table></div>
+  <p><strong><code>data</code> no detalhe.</strong> O conteúdo de <code>data</code> no detalhe segue o <code>batchType</code> do evento — preenchido de uma das <strong>duas formas</strong> abaixo:</p>
+  <p><strong><code>batchType: plate</code></strong> — o <code>data</code> do detalhe acrescenta os <strong>metadados de veículo</strong> (todos opcionais — nem sempre o OCR os infere), que não viajam no primeiro envio (§6.4):</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Campo</th><th>Obrigatório</th><th>Descrição</th></tr></thead>
+    <tbody>
+      <tr><td><code>vehicleColor</code></td><td>não</td><td>Cor predominante do veículo, em texto livre.</td></tr>
+      <tr><td><code>vehicleType</code></td><td>não</td><td>Tipo do veículo (ex.: <code>carro</code>, <code>moto</code>, <code>caminhão</code>).</td></tr>
+      <tr><td><code>vehicleBrand</code></td><td>não</td><td>Marca/fabricante.</td></tr>
+      <tr><td><code>vehicleModel</code></td><td>não</td><td>Modelo.</td></tr>
+      <tr><td><code>vehicleManufactureYear</code></td><td>não</td><td>Ano de fabricação (inteiro de 4 dígitos).</td></tr>
+      <tr><td><code>vehicleModelYear</code></td><td>não</td><td>Ano modelo (inteiro de 4 dígitos).</td></tr>
+    </tbody>
+  </table></div>
+  <p><strong><code>batchType: face</code></strong> — o <code>data</code> do detalhe permanece <code>{ confidence }</code> (§6.4); faces não acrescentam metadados de <code>data</code> no detalhe. O enriquecimento da face vem nos campos de raiz do detalhe: o objeto <strong><code>contextEvidence</code></strong> — o frame de contexto mais aberto (<code>url</code>), sobre o qual o Ente Público pode rodar analíticos adicionais (cor de roupa, porte, etc.), com os cantos <code>detectionBox*</code> que localizam o rosto na cena — e o <strong><code>address</code></strong> completo. Esses campos só existem no detalhe; é o que dá ao Ente Público motivo concreto para consultar o endpoint de detalhe também no caso de faces, e não apenas para placas.</p>
+  <ul>
+    <li>As URLs de evidência (<code>evidenceUrl</code> e <code>contextEvidence.url</code>) DEVEM ser pré-assinadas (TTL ≤ 5 min, single-use), seguindo o mesmo contrato de pré-assinatura usado para a <code>streamUrl</code> em §5.2.</li>
+    <li>O escopo necessário é <code>image-analytics:plate:read</code> (eventos de placa) ou <code>image-analytics:face:read</code> (eventos de face), conforme o <code>batchType</code>.</li>
+    <li><strong>Auditoria obrigatória.</strong> O ente privado DEVE registrar log de acesso de cada requisição a este endpoint, contendo no mínimo: identificador da API key (um derivado, nunca o valor da key), <code>eventId</code> requisitado, timestamp e resultado. Esse registro fecha o ciclo de feedback entre ente privado e ente público.</li>
+  </ul>
+  <p><strong>404 normativo, dois <code>type</code> distintos.</strong> O ente privado DEVE diferenciar:</p>
+  <ul>
+    <li><code>https://protocolo-nacional.dev/problems/event-not-found</code> — <code>{eventId}</code> nunca existiu (ID inválido, grafia incorreta).</li>
+    <li><code>https://protocolo-nacional.dev/problems/event-expired</code> — evento existiu mas foi removido pela política de retenção do ente privado (§8.1).</li>
+  </ul>
+  <p>Cliente usa o <code>type</code> para decidir entre "checar a origem do ID" e "aceitar a perda do dado".</p>
+  <p><strong>Rate limit.</strong> 50 req/min por API key. Excedentes recebem <code>429</code> com <code>type</code> <code>https://protocolo-nacional.dev/problems/rate_limited</code> e header <code>Retry-After</code>.</p>
+
+  <h3>6.6 Separação detecção/identificação</h3>
+  <p>O ente privado <strong>detecta</strong> ("placa ABC1D23 lida no nó X com confiança 0.97"). O cruzamento com bases de dados, a identificação e a decisão operacional são prerrogativa exclusiva do ente público. Entes Privados não têm acesso a bases públicas de restrição. Esta separação é estrutural, não operacional.</p>
+
+  <!-- ===================== 7. EIXO 5 ===================== -->
+  <h2 id="sec7">7. Eixo 5 — Contra Partida (feedback)</h2>
+
+  <h3>7.1 Por que existe</h3>
+  <p>Sem retorno do estado, o ente privado opera às cegas: não sabe se os dados transmitidos geraram impacto operacional, e a sociedade não consegue avaliar a efetividade da rede público-privada. O PABIP institui a contra partida como componente estrutural — não como cortesia opcional.</p>
+
+  <h3>7.2 O que NÃO é</h3>
+  <p>A contra partida <strong>não é devolutiva 1:1 por evento</strong>. Em redes que processam volumes na ordem de <strong>100M+ leituras/mês</strong>, exigir retorno individualizado é fisicamente irreal e geraria ruído que afasta a adoção.</p>
+  <p>Não há expectativa de o ente público declarar "descartei", "não agi" ou "falso positivo" para cada evento.</p>
+
+  <h3>7.3 O que é</h3>
+  <p>Contra partida <strong>agregada e periódica</strong>. O ente público reporta volumes de <strong>resultados gerados</strong> numa janela de tempo:</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Resultado Gerado</th><th>Significado</th></tr></thead>
+    <tbody>
+      <tr><td><code>recuperacao</code></td><td>Bem (veículo, objeto) recuperado a partir de evento(s) recebido(s)</td></tr>
+      <tr><td><code>apreensao</code></td><td>Apreensão de pessoa, droga, arma ou outro ilícito</td></tr>
+      <tr><td><code>investigacao</code></td><td>Caso instaurado ou subsidiado por evento(s) recebido(s)</td></tr>
+    </tbody>
+  </table></div>
+  <p>Outros resultados (descartado, falso positivo, sem ação) <strong>não exigem</strong> retorno.</p>
+
+  <h3>7.4 Vinculação a eventos</h3>
+  <p>A vinculação de cada resultado gerado a um <code>eventId</code> específico é <strong>desejável quando possível, não exigida</strong>. O foco é prestação de contas estatística, não rastreabilidade evento-a-evento. Múltiplos eventos podem subsidiar um mesmo resultado; a maioria dos eventos não terá resultado associado.</p>
+
+  <h3>7.5 Anonimização</h3>
+  <p>O resultado gerado é <strong>estatístico, não investigativo</strong>. NÃO contém:</p>
+  <ul>
+    <li>Nomes ou identificação de pessoas envolvidas;</li>
+    <li>Números de inquérito ou processo;</li>
+    <li>Detalhes táticos da operação (unidade, viatura, operador, localização exata).</li>
+  </ul>
+  <p>O ente privado sabe que houve N apreensões na janela; não sabe quem, onde especificamente, ou por qual operação.</p>
+
+  <h3>7.6 Métricas deriváveis</h3>
+  <p>A partir do agregado, são calculáveis automaticamente:</p>
+  <ul>
+    <li>Distribuição de resultados gerados por janela e por tipo;</li>
+    <li>Taxa aproximada de impacto sobre o tráfego enviado;</li>
+    <li>Evolução longitudinal por região e modalidade.</li>
+  </ul>
+  <p>Essas métricas alimentam dashboards públicos (transparência) ou restritos (gestão), a critério de cada integração.</p>
+
+  <!-- ===================== 8. CAMADAS TRANSVERSAIS ===================== -->
+  <h2 id="sec8">8. Camadas Transversais</h2>
+
+  <h3>8.1 LGPD by design</h3>
+  <p>Três princípios atravessam todos os eixos.</p>
+  <ol>
+    <li><strong>Minimização</strong> — cada payload transporta apenas o mínimo necessário. A imagem viaja como URL pré-assinada, nunca como bytes embarcados: o envelope carrega só o crop essencial à detecção (<code>evidenceUrl</code>), enquanto o frame de contexto e o <code>address</code> completo ficam no endpoint de detalhe (§6.3/§6.5); metadados de veículo descem para o detalhe; feedback é anonimizado; detecção viaja sem identificação.</li>
+    <li><strong>Separação detecção/identificação</strong> — ente privado detecta; ente público identifica e age. Ente Privado nunca cruza com bases públicas de restrição. Esta separação é condição de conformidade com a LGPD: o privado não tem acesso ao que é do estado.</li>
+    <li><strong>Retenção máxima declarada</strong> — o ente privado publica retenção máxima por categoria (imagens, eventos, feedback) em sua documentação pública. Ente Público sabe quando o dado some. Evidências de face têm regra de deleção mais estrita (10 min) — ver §6.4. As API keys (§3.3) DEVERIAM ser rotacionadas semestralmente, com janela de sobreposição, para limitar a exposição em caso de vazamento.</li>
+  </ol>
+
+  <h3>8.2 SLO mínimo (regra global)</h3>
+  <p>Todo endpoint normativo do PABIP DEVE atender, no mínimo:</p>
+  <ul>
+    <li><strong>Latência:</strong> p95 &lt; 2s, p99 &lt; 5s.</li>
+    <li><strong>Disponibilidade:</strong> ≥ 99.5% mensal.</li>
+  </ul>
+  <p>A medição é por endpoint, observada no servidor que responde a requisição, excluindo tempo de rede do cliente. A janela de avaliação é o mês calendário.</p>
+  <div class="callout">
+    <span class="callout-title">Nota.</span>
+    <p>§5.4 declara disponibilidade ≥ 99% mensal para o <strong>stream de vídeo</strong> (qualidade de mídia: live + histórico servidos). Isso é distinto do SLO dos <strong>endpoints HTTP</strong> que abrem a sessão (<code>POST /video/playback/{id}/session</code>) e servem o catálogo (<code>GET /video/playback/{id}/recordings</code>), os quais seguem a regra global de 99.5%. §5.4 fica inalterada.</p>
+  </div>
+
+  </article>
+
+  <footer class="print-only" style="margin-top:48px;padding-top:16px;border-top:1px solid #d6dcd6;font-family:var(--font-sans);font-size:12px;color:var(--color-cinza-estrutura)">
+    PABIP — Protocolo Aberto Brasileiro de Integração Público-Privado para Segurança Pública · Versão v0.4 · Licença Apache 2.0
+  </footer>
+
+</main>
+
+<script>
+/* Realce dos termos normativos RFC 2119 (DEVE / DEVERIA / PODE).
+   Transformação única do DOM no load — sem animação. Pula code/pre/headings. */
+(function(){
+  var rx = /\b(NÃO\s+DEVERIA[M]?|NÃO\s+DEVE[M]?|NUNCA\s+DEVE[M]?|DEVERIA[M]?|DEVE[M]?|PODE[M]?)\b/g;
+  function cls(kw){
+    var u = kw.replace(/\s+/g,' ').toUpperCase();
+    if(u.indexOf('DEVERIA') !== -1) return 'kw kw-should';
+    if(u.indexOf('NÃO') !== -1 || u.indexOf('NUNCA') !== -1) return 'kw kw-mustnot';
+    if(u.indexOf('DEVE') !== -1) return 'kw kw-must';
+    if(u.indexOf('PODE') !== -1) return 'kw kw-may';
+    return 'kw';
+  }
+  var skip = {CODE:1,PRE:1,SCRIPT:1,STYLE:1,H1:1,H2:1,H3:1,H4:1,A:1};
+  var article = document.querySelector('.doc');
+  if(!article) return;
+  var walker = document.createTreeWalker(article, NodeFilter.SHOW_TEXT, {
+    acceptNode: function(n){
+      if(skip[n.parentNode.nodeName]) return NodeFilter.FILTER_REJECT;
+      if(n.parentNode.classList && n.parentNode.classList.contains('kw')) return NodeFilter.FILTER_REJECT;
+      return rx.test(n.nodeValue) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT;
+    }
+  });
+  var targets = [], node;
+  while((node = walker.nextNode())) targets.push(node);
+  targets.forEach(function(textNode){
+    rx.lastIndex = 0;
+    var frag = document.createDocumentFragment();
+    var s = textNode.nodeValue, last = 0, m;
+    while((m = rx.exec(s))){
+      if(m.index > last) frag.appendChild(document.createTextNode(s.slice(last, m.index)));
+      var span = document.createElement('span');
+      span.className = cls(m[0]);
+      span.textContent = m[0];
+      frag.appendChild(span);
+      last = m.index + m[0].length;
+    }
+    if(last < s.length) frag.appendChild(document.createTextNode(s.slice(last)));
+    textNode.parentNode.replaceChild(frag, textNode);
+  });
+})();
+</script>
+</body>
+</html>

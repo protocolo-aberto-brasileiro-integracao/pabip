@@ -1,0 +1,42 @@
+# Dependencies
+/node_modules
+
+# Production
+/build
+
+# Generated files
+.docusaurus
+.cache-loader
+
+# Misc
+.DS_Store
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Saída de scripts (spec gerada a partir de PROTOCOLO.md)
+/.generated
+
+# Cópias da marca feitas por scripts/sync-brand.mjs (não editar à mão)
+/src/css/tokens.css
+/static/img/logo-horizontal.svg
+/static/img/logo-horizontal-negativo.svg
+/static/img/favicon.svg
+/static/marca
+/src/data/marca-tokens.json
+
+# Playwright (subetapa 2.2)
+/test-results
+/playwright-report
+/content/*/_protocolo
+
+# Cópia publicada do OpenAPI/Swagger UI (scripts/build-api.mjs, 3.2)
+/static/api
+
+# Rota de impressão gerada pelo split (Fase 6)
+/src/pages/especificacao
