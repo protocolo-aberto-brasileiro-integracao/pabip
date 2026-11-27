@@ -250,11 +250,12 @@
   background: var(--ifm-menu-color-background-active);
 }
 
-/* Escuro: mesmo "chip" arredondado do claro, sem a aba verde à esquerda. Como a
-   marca não tem superfície escura (P-1), o chip é o grafite com contorno
-   cinza-estrutura; o inset não desloca o texto. */
+/* Escuro: mesmo "chip" arredondado do claro, identificado por contraste de fundo
+   (sem aba nem contorno). A marca não tem um tom de superfície escura, então o
+   fundo é o grafite clareado com branco, derivado só dos tokens (exceção a P-1,
+   decisão do dono). Verde-ativo sobre esse fundo fica em ~11:1. */
 [data-theme='dark'] .menu__link--active:not(.menu__link--sublist) {
-  box-shadow: inset 0 0 0 1px var(--color-cinza-estrutura);
+  background: color-mix(in srgb, var(--color-branco) 10%, var(--color-grafite));
 }
 
 /* Fase 6 (revisão 5): a categoria que contém a página ativa não repete o
