@@ -12,8 +12,8 @@ arquitetura e operação estão no `README.md` desta pasta.
 - **Stateless:** todo estado durável fica no Postgres da instância.
 - **Dois schemas Prisma:** o principal (`prisma/`) e o do output-sink em banco
   (`prisma/output-sink/schema.prisma`). O `postinstall` gera os dois clients.
-- **Node:** o `Dockerfile` usa `node:20-bookworm-slim` e o CI do gateway roda em Node 20 para
-  exercitar a mesma versão. Mudar a versão de Node exige mudar os dois juntos.
+- **Node 24:** o `Dockerfile` usa `node:24-bookworm-slim` e o CI usa o `.nvmrc` da raiz
+  (`lts/krypton`). Mudar a versão de Node exige mudar os dois juntos.
 - **SDK:** os DTOs e contratos do protocolo vêm de `@protocolo-aberto-brasileiro-integracao/pabip-sdk`
   (repo `lib-pabip-sdk`, fora deste monorepo).
 

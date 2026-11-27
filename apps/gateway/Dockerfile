@@ -19,7 +19,7 @@
 # supported architectures with buildx, e.g.:
 #   docker buildx build --platform linux/amd64,linux/arm64 -t pabip-gateway:local .
 
-ARG NODE_IMAGE=node:20-bookworm-slim
+ARG NODE_IMAGE=node:24-bookworm-slim
 
 # ---------------------------------------------------------------------------
 # deps: every workspace's dependencies (including devDependencies), needed to
