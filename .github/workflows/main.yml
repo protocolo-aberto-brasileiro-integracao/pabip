@@ -1,0 +1,193 @@
+# CI do monorepo PABIP (spec/ + apps/site + apps/gateway), no mesmo formato do monorepo sos.
+#
+# Fluxo:
+#   changes   -> dorny/paths-filter decide quais apps foram afetados.
+#   site      -> checks contra spec/PROTOCOLO.md, checks negativos e build (só se site mudou).
+#   gateway   -> lint, build, testes unitários, de integração e e2e com Postgres (só se gateway mudou).
+#   ci-result -> status check estável para o ruleset de main: sempre roda e só falha se
+#                algum job afetado falhou ou foi cancelado (skipped conta como sucesso).
+#
+# Diferenças em relação ao sos, por ser um repositório público:
+#   - runners hospedados pelo GitHub (ubuntu-latest), nunca self-hosted: PRs de fork
+#     executariam código arbitrário na infraestrutura da Gabriel;
+#   - sem configure-npmrc: não há pacotes privados;
+#   - sem deploy por enquanto.
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  changes:
+    name: Detect changed apps
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      # Em pull_request o paths-filter lista os arquivos pela API do GitHub.
+      pull-requests: read
+    outputs:
+      site: ${{ steps.filter.outputs.site }}
+      gateway: ${{ steps.filter.outputs.gateway }}
+    steps:
+      # Em push o paths-filter compara commits com git (precisa do checkout).
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        if: github.event_name == 'push'
+
+      - uses: dorny/paths-filter@de90cc6fb38fc0963ad72b210f1f284cd68cea36 # v3.0.2
+        id: filter
+        with:
+          base: ${{ github.ref }}
+          # O site é gerado de spec/ e usa marca/: mudança em qualquer um dos três roda o site.
+          filters: |
+            site:
+              - 'apps/site/**'
+              - 'spec/**'
+              - 'marca/**'
+              - '.nvmrc'
+              - '.github/workflows/main.yml'
+            gateway:
+              - 'apps/gateway/**'
+              - '.github/workflows/main.yml'
+
+  site:
+    name: CI (site)
+    needs: [changes]
+    if: needs.changes.outputs.site == 'true'
+    runs-on: ubuntu-latest
+    env:
+      HUSKY: '0'
+    defaults:
+      run:
+        working-directory: apps/site
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: apps/site/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      # Conferência site × spec/PROTOCOLO.md (cobertura, normativo, âncoras, snapshots, OpenAPI…)
+      - name: Checks
+        run: npm run check
+
+      # Garante que cada check pega o defeito que deveria pegar.
+      - name: Negative checks
+        run: npm run check:negative
+
+      - name: Build
+        run: npm run build
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: site-build
+          path: apps/site/build
+          retention-days: 7
+
+  gateway:
+    name: CI (gateway)
+    needs: [changes]
+    if: needs.changes.outputs.gateway == 'true'
+    runs-on: ubuntu-latest
+    # DATABASE_URL só no job: migrate, integração e e2e usam o mesmo banco; os testes
+    # unitários e da CLI ignoram. GATEWAY_ENTE_PUBLICO_NAME fica só no passo de e2e
+    # (o teste unitário "throws on invalid config" depende de ele estar ausente).
+    env:
+      HUSKY: '0'
+      DATABASE_URL: postgresql://gateway:gateway@localhost:5432/gateway?schema=public
+    defaults:
+      run:
+        working-directory: apps/gateway
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: gateway
+          POSTGRES_PASSWORD: gateway
+          POSTGRES_DB: gateway
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U gateway -d gateway"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          # Mesma versão major do ARG NODE_IMAGE do Dockerfile (node:20-bookworm-slim),
+          # para o CI exercitar o Node que a imagem de produção usa.
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: apps/gateway/package-lock.json
+
+      # Um npm ci instala o gateway e a CLI (workspaces: ["cli"]).
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Lint CLI
+        run: npm run lint:cli
+
+      - name: Build
+        run: npm run build
+
+      - name: Build CLI
+        run: npm run build:cli
+
+      - name: Migrate test database
+        run: npx prisma migrate deploy
+
+      - name: Unit tests
+        run: npm test -- --ci
+
+      - name: CLI unit tests
+        run: npm run test:cli
+
+      - name: Integration tests
+        run: npm run test:integration
+
+      - name: E2E tests
+        run: npm run test:e2e
+        env:
+          GATEWAY_ENTE_PUBLICO_NAME: ci-e2e-test
+          # Alguns e2e sobem o AppModule real sem semear token; o guard fail-closed
+          # da admin-api recusa subir sem pelo menos um token.
+          GATEWAY_ADMIN_TOKENS: adm_ci-e2e-seed-token
+
+  # Check estável para o ruleset: os jobs acima são pulados quando o app não mudou,
+  # então não servem como status check obrigatório.
+  ci-result:
+    name: CI result
+    needs: [changes, site, gateway]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check CI result
+        env:
+          CHANGES_RESULT: ${{ needs.changes.result }}
+          SITE_RESULT: ${{ needs.site.result }}
+          GATEWAY_RESULT: ${{ needs.gateway.result }}
+        run: |
+          echo "changes=${CHANGES_RESULT} site=${SITE_RESULT} gateway=${GATEWAY_RESULT}"
+          if [ "${CHANGES_RESULT}" != "success" ]; then exit 1; fi
+          for R in "${SITE_RESULT}" "${GATEWAY_RESULT}"; do
+            case "$R" in
+              success|skipped) ;;
+              *) exit 1 ;;
+            esac
+          done

@@ -1,0 +1,33 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended"],
+  "packageRules": [
+    {
+      "description": "Raiz do monorepo: ferramentas de commit (husky, commitlint, lint-staged) e .nvmrc",
+      "matchFileNames": ["package.json", "package-lock.json", ".nvmrc"],
+      "additionalBranchPrefix": "root-",
+      "semanticCommitScope": "root",
+      "addLabels": ["app:root"]
+    },
+    {
+      "description": "apps/site: Docusaurus com package.json/lock próprios",
+      "matchFileNames": ["apps/site/**"],
+      "additionalBranchPrefix": "site-",
+      "semanticCommitScope": "site",
+      "addLabels": ["app:site"]
+    },
+    {
+      "description": "apps/gateway: NestJS + Prisma com package.json/lock próprios (inclui a CLI e o Dockerfile)",
+      "matchFileNames": ["apps/gateway/**"],
+      "additionalBranchPrefix": "gateway-",
+      "semanticCommitScope": "gateway",
+      "addLabels": ["app:gateway"]
+    },
+    {
+      "description": "GitHub Actions do monorepo",
+      "matchManagers": ["github-actions"],
+      "semanticCommitScope": "ci",
+      "addLabels": ["ci"]
+    }
+  ]
+}

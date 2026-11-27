@@ -11,3 +11,6 @@ node_modules/
 # Fonte Saans (licença comercial): não é redistribuída neste repositório público.
 # O site usa fontes OFL vendorizadas em site/static/fonts/.
 font-saans/
+
+# Husky (gerado pelo prepare)
+.husky/_

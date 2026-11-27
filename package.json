@@ -1,0 +1,27 @@
+{
+  "name": "pabip",
+  "version": "0.0.0",
+  "description": "Monorepo do PABIP: especificação (spec/), site (apps/site) e gateway de referência (apps/gateway)",
+  "private": true,
+  "license": "Apache-2.0",
+  "engines": {
+    "node": ">=24.12.0",
+    "npm": ">=11.0.0"
+  },
+  "scripts": {
+    "prepare": "husky",
+    "install:all": "npm ci && npm --prefix apps/site ci && npm --prefix apps/gateway ci",
+    "check:site": "npm --prefix apps/site run check",
+    "build:site": "npm --prefix apps/site run build",
+    "dev:site": "npm --prefix apps/site run start",
+    "lint:gateway": "npm --prefix apps/gateway run lint && npm --prefix apps/gateway run lint:cli",
+    "test:gateway": "npm --prefix apps/gateway test && npm --prefix apps/gateway run test:cli",
+    "build:gateway": "npm --prefix apps/gateway run build && npm --prefix apps/gateway run build:cli"
+  },
+  "devDependencies": {
+    "@commitlint/cli": "^20.4.1",
+    "@commitlint/config-conventional": "^20.4.1",
+    "husky": "^9.1.7",
+    "lint-staged": "^16.4.0"
+  }
+}

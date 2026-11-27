@@ -1,0 +1,4 @@
+# Mesmo gate do sos: testes antes do push.
+# Gateway: testes unitários (app e CLI). Site: conferência com spec/PROTOCOLO.md.
+npm run test:gateway
+npm run check:site

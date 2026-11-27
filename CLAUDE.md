@@ -1,0 +1,66 @@
+# CLAUDE.md — monorepo PABIP (`pabip`)
+
+Especificação, site e gateway de referência do PABIP (Protocolo Aberto Brasileiro de Integração
+Público-Privado) num repositório só. Este arquivo tem o que vale para o repo inteiro. O que é de
+um app só está no `CLAUDE.md` do próprio app:
+
+- `apps/site/CLAUDE.md` — site de documentação (Docusaurus).
+- `apps/gateway/CLAUDE.md` — implementação de referência do gateway (NestJS + Prisma).
+
+Repositório **público** (org `protocolo-aberto-brasileiro-integracao`), sob Apache-2.0. Nada de
+segredo, dado de cliente ou referência a infraestrutura interna da Gabriel em commits, issues ou PRs.
+
+## Mapa
+
+| Parte   | Pasta           | Stack                                        | Local                    |
+| ------- | --------------- | -------------------------------------------- | ------------------------ |
+| spec    | `spec/`         | Markdown (`PROTOCOLO.md`), OpenAPI 3, legado | —                        |
+| site    | `apps/site/`    | Docusaurus 3, Playwright                     | 3000                     |
+| gateway | `apps/gateway/` | NestJS 11, Prisma, PostgreSQL, Jest; CLI em `cli/` | 8080 (público), 8081 (admin) |
+| marca   | `marca/`        | tokens (`tokens.json`/`tokens.css`), logos, `MARCA.md` | —              |
+
+### Como as partes se relacionam
+
+```text
+spec/PROTOCOLO.md ──split──► apps/site (aba Especificação, versões congeladas, llms.txt)
+spec/openapi/*.yaml ───────► apps/site (Swagger UI em /api/, referência OpenAPI)
+marca/ ──sync-brand────────► apps/site (tokens, logos)
+spec/ ─────(conformidade)──► apps/gateway (implementa a norma; não lê spec/ em runtime)
+```
+
+## Regras entre partes
+
+- **A norma é `spec/PROTOCOLO.md`.** O site nunca a altera; `npm run check:site` falha se as
+  páginas geradas divergirem dela. Mudou a norma? Rode o check do site no mesmo PR.
+- **OpenAPI:** `spec/openapi/*.yaml` e o `.html` ao lado andam juntos (o `check-openapi` compara).
+- **Versões da norma são congeladas** em `apps/site/spec_versioned_docs/version-*/_fonte/` com
+  sha256. Não edite esses arquivos: crie um snapshot novo (`npm run snapshot -- vX.Y` no site).
+- **Gateway:** comportamento divergente da norma é bug do gateway, não da norma — salvo decisão
+  registrada em issue.
+
+## Comandos (na raiz)
+
+```bash
+npm ci && npm run install:all   # ferramentas da raiz + dependências de cada app
+npm run check:site              # checks do site contra spec/
+npm run build:site
+npm run lint:gateway
+npm run test:gateway            # testes unitários do gateway e da CLI
+npm run build:gateway
+```
+
+Cada app tem `package.json` e lockfile próprios (sem workspaces na raiz). O `package.json` da raiz
+só tem as ferramentas de commit.
+
+## Commits, hooks e CI
+
+- **Conventional Commits** (commitlint), assunto em português. Escopos: `site`, `gateway`, `spec`, `ci`.
+- **Hooks (husky):** `commit-msg` → commitlint; `pre-commit` → lint-staged (eslint no gateway);
+  `pre-push` → testes do gateway + checks do site.
+- **CI:** `.github/workflows/main.yml` detecta o que mudou (`dorny/paths-filter`) e roda só os
+  jobs afetados. O check obrigatório do ruleset é **`CI result`**. Actions fixadas por SHA.
+- Runners do GitHub (`ubuntu-latest`), nunca self-hosted: o repo é público.
+
+## Versionamento
+
+Tags com prefixo por parte: `spec-vX.Y`, `gateway-vX.Y.Z`, `site-vX.Y.Z`.

@@ -1,0 +1,25 @@
+# Donos por caminho. O último padrão que bate vence; o catch-all fica primeiro.
+# Hoje tudo é do mesmo time; as linhas por parte existem para que uma divisão futura
+# (ex.: um time só do gateway) mude uma linha só.
+#
+# O time precisa existir na org e ter acesso de escrita ao repo, senão o GitHub ignora a linha.
+
+# Fallback: raiz (package.json, .husky/, .nvmrc, renovate.json, README, LICENSE…)
+*                       @protocolo-aberto-brasileiro-integracao/mantenedores
+
+# Norma
+/spec/                  @protocolo-aberto-brasileiro-integracao/mantenedores
+
+# Apps
+/apps/site/             @protocolo-aberto-brasileiro-integracao/mantenedores
+/apps/gateway/          @protocolo-aberto-brasileiro-integracao/mantenedores
+
+# Marca
+/marca/                 @protocolo-aberto-brasileiro-integracao/mantenedores
+
+# Pipelines
+/.github/               @protocolo-aberto-brasileiro-integracao/mantenedores
+
+# Contexto de agentes
+/CLAUDE.md              @protocolo-aberto-brasileiro-integracao/mantenedores
+/apps/*/CLAUDE.md       @protocolo-aberto-brasileiro-integracao/mantenedores
