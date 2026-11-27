@@ -96,12 +96,13 @@ jobs:
       - name: Checks
         run: npm run check
 
-      # Garante que cada check pega o defeito que deveria pegar.
-      - name: Negative checks
-        run: npm run check:negative
-
       - name: Build
         run: npm run build
+
+      # Garante que cada check pega o defeito que deveria pegar. Vem depois do build:
+      # os casos de llms e de marca reaproveitam o manifesto e o build/ gerados por ele.
+      - name: Negative checks
+        run: npm run check:negative
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

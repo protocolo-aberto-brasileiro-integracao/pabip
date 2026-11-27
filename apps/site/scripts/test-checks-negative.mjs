@@ -299,7 +299,8 @@ const cases = [
     if (miss.length) return `faltou: ${miss.join(' | ')}`;
   }],
   // --- Fase 5: Adotantes, Comunidade, Marca, modos de build ---
-  ['release: conteúdo atual (com <Dono> pendentes) bloqueia o check-placeholders', 'check-placeholders.mjs', () => {}, /content\/adotantes\/index\.mdx:\d+: placeholder <Dono> pendente/],
+  // As decisões <Dono> do conteúdo atual já foram resolvidas: o caso injeta uma pendente no sandbox.
+  ['release: <Dono> pendente bloqueia o check-placeholders', 'check-placeholders.mjs', (s) => appendFileSync(join(s.site, 'content/adotantes/index.mdx'), '\n<Dono id="D-99">decisão pendente de teste</Dono>\n'), /content\/adotantes\/index\.mdx:\d+: placeholder <Dono> pendente/],
   ['rascunho: conteúdo atual passa com PABIP_DRAFT=1', null, (s) => {
     const r = spawnSync('node', ['scripts/check-placeholders.mjs'], {cwd: s.site, encoding: 'utf8', env: {...process.env, PABIP_DRAFT: '1'}});
     if (r.status !== 0) return `falhou em modo rascunho: ${r.stderr}`;
