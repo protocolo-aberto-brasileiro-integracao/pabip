@@ -8,6 +8,7 @@ Monorepo do PABIP: a especificação normativa, o site de documentação e a imp
 | [`apps/site/`](apps/site/) | Site de documentação (Docusaurus). Gera a aba Especificação a partir de `spec/PROTOCOLO.md` e publica o Swagger UI de `spec/openapi/` | A apresentação da norma |
 | [`apps/gateway/`](apps/gateway/) | Implementação de referência de um gateway PABIP (NestJS + Prisma), com a CLI em `apps/gateway/cli/` | O comportamento de referência |
 | [`marca/`](marca/) | Tokens, logos e guia da marca usados pelo site | Identidade visual |
+| [`deploy/`](deploy/) | Stack de produção do site (Caddy com TLS automático) e guia de deploy | Como o projeto vai ao ar |
 
 ## Como trabalhar
 
@@ -25,11 +26,19 @@ npm run test:gateway    # testes unitários do gateway e da CLI
 
 A norma é editada só em `spec/PROTOCOLO.md`. O site **nunca** altera a fonte: o check do site falha se as páginas geradas divergirem dela.
 
-## Commits e CI
+## Commits, CI e CD
 
 - [Conventional Commits](https://www.conventionalcommits.org/) com assunto em português, validados pelo commitlint no hook `commit-msg`.
 - `pre-commit` roda o lint-staged; `pre-push` roda os testes do gateway e os checks do site.
-- [`.github/workflows/main.yml`](.github/workflows/main.yml) detecta o que mudou e roda só os jobs afetados (site e/ou gateway). O status check obrigatório é **CI result**.
+- [`.github/workflows/main.yml`](.github/workflows/main.yml): cada app tem a sua trilha e só roda quando muda.
+  - **site:** checks contra a norma → imagem → deploy no servidor do site.
+  - **gateway:** lint e testes (com Postgres) → imagem.
+  - O status check obrigatório é **CI result**.
+- [`.github/workflows/release.yml`](.github/workflows/release.yml): as tags `gateway-vX.Y.Z` e `site-vX.Y.Z` publicam versões das imagens.
+
+## Deploy
+
+O projeto é independente de qualquer empresa: as imagens ficam no GHCR da própria org (`ghcr.io/protocolo-aberto-brasileiro-integracao/pabip-site` e `pabip-gateway`) e rodam em qualquer servidor com Docker. Veja [`deploy/README.md`](deploy/README.md).
 
 ## Versionamento
 

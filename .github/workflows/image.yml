@@ -1,0 +1,168 @@
+# Build da imagem de um app do monorepo (reutilizável: chamado por main.yml e release.yml).
+#
+# - Sem push (PR): só linux/amd64, para validar o Dockerfile rápido, com cache.
+# - Com push: linux/amd64 e linux/arm64 em runners NATIVOS em paralelo (sem QEMU), cada um
+#   publica por digest; o job merge junta os dois num manifest multi-arch e aplica as tags.
+#
+# Registry: GHCR da própria org (ghcr.io/<org>/pabip-<app>). Nada depende de conta de terceiro.
+#
+# Tags:
+#   sha-<7>          todo push (imutável, rastreável ao commit)
+#   edge             push na main
+#   latest           push na main SÓ quando latest-on-default-branch=true (site);
+#                    no gateway, latest = última release (tag gateway-vX.Y.Z)
+#   X.Y.Z e X.Y      tag de release <app>-vX.Y.Z
+name: Image
+
+on:
+  workflow_call:
+    inputs:
+      app:
+        description: Nome do app (site | gateway); vira ghcr.io/<org>/pabip-<app>
+        type: string
+        required: true
+      dockerfile:
+        type: string
+        required: true
+      context:
+        type: string
+        required: true
+      push:
+        type: boolean
+        default: false
+      latest-on-default-branch:
+        type: boolean
+        default: false
+    outputs:
+      image:
+        description: Nome da imagem, sem tag
+        value: ${{ jobs.merge.outputs.image }}
+      digest:
+        description: Digest do manifest multi-arch publicado (sha256:...)
+        value: ${{ jobs.merge.outputs.digest }}
+
+permissions:
+  contents: read
+
+env:
+  IMAGE: ghcr.io/${{ github.repository_owner }}/pabip-${{ inputs.app }}
+
+jobs:
+  build:
+    name: Build (${{ inputs.app }}, ${{ matrix.platform }})
+    strategy:
+      fail-fast: true
+      matrix:
+        platform: ${{ fromJSON(inputs.push && '["linux/amd64","linux/arm64"]' || '["linux/amd64"]') }}
+    runs-on: ${{ matrix.platform == 'linux/arm64' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Platform pair
+        id: pair
+        env:
+          PLATFORM: ${{ matrix.platform }}
+        run: echo "pair=${PLATFORM//\//-}" >> "$GITHUB_OUTPUT"
+
+      - id: meta
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
+        with:
+          images: ${{ env.IMAGE }}
+          labels: |
+            org.opencontainers.image.title=pabip-${{ inputs.app }}
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - if: inputs.push
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - id: build
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: ${{ inputs.context }}
+          file: ${{ inputs.dockerfile }}
+          platforms: ${{ matrix.platform }}
+          labels: ${{ steps.meta.outputs.labels }}
+          provenance: false
+          cache-from: type=gha,scope=${{ inputs.app }}-${{ steps.pair.outputs.pair }}
+          cache-to: type=gha,scope=${{ inputs.app }}-${{ steps.pair.outputs.pair }},mode=max
+          outputs: ${{ inputs.push && format('type=image,name={0},push-by-digest=true,name-canonical=true,push=true', env.IMAGE) || 'type=cacheonly' }}
+
+      - if: inputs.push
+        name: Export digest
+        env:
+          DIGEST: ${{ steps.build.outputs.digest }}
+        run: |
+          mkdir -p "${RUNNER_TEMP}/digests"
+          touch "${RUNNER_TEMP}/digests/${DIGEST#sha256:}"
+
+      - if: inputs.push
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: digests-${{ inputs.app }}-${{ steps.pair.outputs.pair }}
+          path: ${{ runner.temp }}/digests/*
+          if-no-files-found: error
+          retention-days: 1
+
+  merge:
+    name: Publish (${{ inputs.app }})
+    if: inputs.push
+    needs: [build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      image: ${{ env.IMAGE }}
+      digest: ${{ steps.inspect.outputs.digest }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: ${{ runner.temp }}/digests
+          pattern: digests-${{ inputs.app }}-*
+          merge-multiple: true
+
+      - id: meta
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
+        with:
+          images: ${{ env.IMAGE }}
+          tags: |
+            type=sha,format=short,prefix=sha-
+            type=raw,value=edge,enable={{is_default_branch}}
+            type=raw,value=latest,enable=${{ inputs.latest-on-default-branch && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) }}
+            type=match,pattern=${{ inputs.app }}-v(\d+\.\d+\.\d+),group=1
+            type=match,pattern=${{ inputs.app }}-v(\d+\.\d+)\.\d+,group=1
+            type=raw,value=latest,enable=${{ startsWith(github.ref, format('refs/tags/{0}-v', inputs.app)) }}
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Create multi-arch manifest
+        working-directory: ${{ runner.temp }}/digests
+        run: |
+          # Divisão em palavras proposital: cada tag vira "-t <tag>" e cada digest um argumento.
+          # shellcheck disable=SC2046
+          docker buildx imagetools create \
+            $(jq -cr '.tags | map("-t " + .) | join(" ")' <<< "$DOCKER_METADATA_OUTPUT_JSON") \
+            $(printf "${IMAGE}@sha256:%s " *)
+
+      - name: Inspect
+        id: inspect
+        run: |
+          REF="${IMAGE}:sha-${GITHUB_SHA::7}"
+          docker buildx imagetools inspect "$REF"
+          DIGEST="$(docker buildx imagetools inspect "$REF" --format '{{json .Manifest}}' | jq -r .digest)"
+          [[ "$DIGEST" =~ ^sha256:[a-f0-9]{64}$ ]]
+          echo "digest=$DIGEST" >> "$GITHUB_OUTPUT"

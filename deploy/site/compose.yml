@@ -1,0 +1,44 @@
+# Stack de produção do site do PABIP: o container do site atrás de um Caddy com TLS
+# automático (Let's Encrypt). Roda em qualquer servidor com Docker que o projeto controle.
+#
+# Primeira vez no servidor: copie esta pasta, crie o .env a partir do .env.example e rode
+#   docker compose up -d --wait
+# Depois disso, o CD (.github/workflows/main.yml, job deploy-site) só troca SITE_IMAGE_REF.
+name: pabip-site
+
+services:
+  site:
+    # Referência imutável (digest) gravada pelo deploy.sh; o padrão serve para o primeiro up manual.
+    image: ${SITE_IMAGE_REF:-ghcr.io/protocolo-aberto-brasileiro-integracao/pabip-site:latest}
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+    expose: ['8080']
+    networks: [web]
+
+  proxy:
+    image: caddy:2.11-alpine
+    restart: unless-stopped
+    ports:
+      - '80:80'       # desafio ACME HTTP-01 + redirecionamento para HTTPS
+      - '443:443'
+      - '443:443/udp' # HTTP/3
+    environment:
+      SITE_DOMAIN: ${SITE_DOMAIN:?defina SITE_DOMAIN no .env}
+      ACME_EMAIL: ${ACME_EMAIL:?defina ACME_EMAIL no .env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data     # certificados: precisa sobreviver a recriações do container
+      - caddy-config:/config
+    depends_on:
+      site:
+        condition: service_healthy
+    networks: [web]
+
+networks:
+  web:
+
+volumes:
+  caddy-data:
+  caddy-config:

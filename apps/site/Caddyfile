@@ -1,0 +1,42 @@
+# Servidor de arquivos do site (dentro do container). HTTP na 8080; TLS, domínio e
+# redirecionamento de www ficam com o proxy na frente (deploy/site/Caddyfile).
+{
+	admin off
+	auto_https off
+	persist_config off
+}
+
+:8080 {
+	root * /srv
+	encode zstd gzip
+
+	@health path /healthz
+	respond @health "ok" 200
+
+	header {
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		X-Frame-Options DENY
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		Cache-Control "public, max-age=0, must-revalidate"
+		-Server
+	}
+
+	# Assets do Docusaurus têm hash no nome: podem ficar em cache para sempre.
+	@hashed path /assets/*
+	header @hashed Cache-Control "public, max-age=31536000, immutable"
+
+	# Gêmeos .md das páginas (para agentes e LLMs) e os índices llms*.txt.
+	@markdown path *.md
+	header @markdown Content-Type "text/markdown; charset=utf-8"
+
+	# URLs sem barra final (padrão do Docusaurus) resolvem para o index.html da pasta.
+	try_files {path} {path}.html {path}/index.html
+	file_server
+
+	handle_errors 404 {
+		root * /srv
+		rewrite * /404.html
+		file_server
+	}
+}

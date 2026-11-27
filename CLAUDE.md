@@ -10,6 +10,11 @@ um app só está no `CLAUDE.md` do próprio app:
 Repositório **público** (org `protocolo-aberto-brasileiro-integracao`), sob Apache-2.0. Nada de
 segredo, dado de cliente ou referência a infraestrutura interna da Gabriel em commits, issues ou PRs.
 
+**Independência:** o PABIP é feito por pessoas da Gabriel, mas é do Brasil e não tem vínculo com
+a Gabriel. Nada aqui pode depender de infraestrutura da Gabriel (contas AWS, runners, registries,
+pacotes privados, MCPs ou módulos Terraform internos). Boas práticas podem ser reaproveitadas;
+recursos, não.
+
 ## Mapa
 
 | Parte   | Pasta           | Stack                                        | Local                    |
@@ -18,6 +23,7 @@ segredo, dado de cliente ou referência a infraestrutura interna da Gabriel em c
 | site    | `apps/site/`    | Docusaurus 3, Playwright                     | 3000                     |
 | gateway | `apps/gateway/` | NestJS 11, Prisma, PostgreSQL, Jest; CLI em `cli/` | 8080 (público), 8081 (admin) |
 | marca   | `marca/`        | tokens (`tokens.json`/`tokens.css`), logos, `MARCA.md` | —              |
+| deploy  | `deploy/site/`  | Docker Compose + Caddy (TLS automático)      | 80/443                   |
 
 ### Como as partes se relacionam
 
@@ -57,9 +63,16 @@ só tem as ferramentas de commit.
 - **Conventional Commits** (commitlint), assunto em português. Escopos: `site`, `gateway`, `spec`, `ci`.
 - **Hooks (husky):** `commit-msg` → commitlint; `pre-commit` → lint-staged (eslint no gateway);
   `pre-push` → testes do gateway + checks do site.
-- **CI:** `.github/workflows/main.yml` detecta o que mudou (`dorny/paths-filter`) e roda só os
-  jobs afetados. O check obrigatório do ruleset é **`CI result`**. Actions fixadas por SHA.
-- Runners do GitHub (`ubuntu-latest`), nunca self-hosted: o repo é público.
+- **CI/CD:** `.github/workflows/main.yml` detecta o que mudou (`dorny/paths-filter`) e roda só a
+  trilha do app afetado:
+  - site: CI → imagem → deploy;
+  - gateway: CI → imagem.
+
+  O check obrigatório do ruleset é **`CI result`**. As imagens saem de `.github/workflows/image.yml`
+  (reutilizável, multi-arch em runners nativos) e as releases, de `release.yml` (tags `<app>-vX.Y.Z`).
+- **Imagens:** `ghcr.io/protocolo-aberto-brasileiro-integracao/pabip-<app>`. Deploy sempre por digest.
+  Detalhes e setup do servidor em `deploy/README.md`.
+- Runners do GitHub, nunca self-hosted: o repo é público. Actions fixadas por SHA.
 
 ## Versionamento
 

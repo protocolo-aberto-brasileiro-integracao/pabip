@@ -1,17 +1,22 @@
-# CI do monorepo PABIP (spec/ + apps/site + apps/gateway), no mesmo formato do monorepo sos.
+# CI/CD do monorepo PABIP (spec/ + apps/site + apps/gateway). Cada app tem a sua trilha,
+# independente da outra, e só roda quando o app (ou o que ele consome) muda.
 #
 # Fluxo:
-#   changes   -> dorny/paths-filter decide quais apps foram afetados.
-#   site      -> checks contra spec/PROTOCOLO.md, checks negativos e build (só se site mudou).
-#   gateway   -> lint, build, testes unitários, de integração e e2e com Postgres (só se gateway mudou).
-#   ci-result -> status check estável para o ruleset de main: sempre roda e só falha se
-#                algum job afetado falhou ou foi cancelado (skipped conta como sucesso).
+#   changes        -> dorny/paths-filter decide quais apps foram afetados.
+#   site           -> checks contra spec/PROTOCOLO.md, checks negativos e build.
+#   site-image     -> imagem do site (em paralelo com o CI). PR: só valida. main: publica no GHCR.
+#   deploy-site    -> main: troca a imagem no servidor do site por SSH (deploy/site) e confere
+#                     https://<domínio>/healthz. Só roda com SITE_DEPLOY_ENABLED=true.
+#   gateway        -> lint, build, testes unitários, de integração e e2e com Postgres.
+#   gateway-image  -> imagem do gateway. PR: só valida. main: publica sha-<7> e edge.
+#                     Releases (gateway-vX.Y.Z -> X.Y.Z, X.Y, latest) saem do release.yml.
+#   ci-result      -> status check estável para o ruleset de main.
 #
-# Diferenças em relação ao sos, por ser um repositório público:
-#   - runners hospedados pelo GitHub (ubuntu-latest), nunca self-hosted: PRs de fork
-#     executariam código arbitrário na infraestrutura da Gabriel;
-#   - sem configure-npmrc: não há pacotes privados;
-#   - sem deploy por enquanto.
+# Princípios (os mesmos de qualquer monorepo bem cuidado, sem depender de infra de ninguém):
+#   - runners do GitHub, nunca self-hosted: o repo é público e aceita PR de fork;
+#   - imagem imutável por commit (sha-<7>) e deploy por digest, nunca por tag móvel;
+#   - registry na própria org (GHCR); servidor de deploy escolhido pelo projeto;
+#   - actions fixadas por SHA.
 name: CI
 
 on:
@@ -22,6 +27,11 @@ on:
 
 permissions:
   contents: read
+
+# PR: um push novo cancela a execução anterior. main: nunca cancela (deploy em andamento).
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   changes:
@@ -50,10 +60,14 @@ jobs:
               - 'spec/**'
               - 'marca/**'
               - '.nvmrc'
+              - 'deploy/site/**'
               - '.github/workflows/main.yml'
+              - '.github/workflows/image.yml'
             gateway:
               - 'apps/gateway/**'
+              - '.nvmrc'
               - '.github/workflows/main.yml'
+              - '.github/workflows/image.yml'
 
   site:
     name: CI (site)
@@ -169,25 +183,108 @@ jobs:
           # da admin-api recusa subir sem pelo menos um token.
           GATEWAY_ADMIN_TOKENS: adm_ci-e2e-seed-token
 
+  site-image:
+    name: Image (site)
+    needs: [changes]
+    if: needs.changes.outputs.site == 'true'
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/image.yml
+    with:
+      app: site
+      dockerfile: apps/site/Dockerfile
+      context: .
+      push: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+      latest-on-default-branch: true
+
+  gateway-image:
+    name: Image (gateway)
+    needs: [changes]
+    if: needs.changes.outputs.gateway == 'true'
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/image.yml
+    with:
+      app: gateway
+      dockerfile: apps/gateway/Dockerfile
+      context: apps/gateway
+      push: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+
+  # Deploy do site no servidor do projeto (deploy/site). Configuração, no GitHub:
+  #   vars:    SITE_DEPLOY_ENABLED=true, SITE_DOMAIN, SITE_DEPLOY_HOST, SITE_DEPLOY_USER,
+  #            SITE_DEPLOY_PATH (pasta com compose.yml e .env no servidor)
+  #   secrets (environment site-production): SITE_DEPLOY_SSH_KEY, SITE_DEPLOY_KNOWN_HOSTS
+  # Rollback: "Re-run job" num deploy-site anterior (cada execução fixa o digest do seu commit),
+  # ou ./deploy.sh <imagem@sha256:...> no servidor.
+  deploy-site:
+    name: Deploy (site)
+    needs: [changes, site, site-image]
+    if: >-
+      github.event_name == 'push' && github.ref == 'refs/heads/main' &&
+      needs.changes.outputs.site == 'true' && vars.SITE_DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    environment:
+      name: site-production
+      url: https://${{ vars.SITE_DOMAIN }}
+    concurrency:
+      group: deploy-site
+      cancel-in-progress: false
+    env:
+      IMAGE_REF: ${{ needs.site-image.outputs.image }}@${{ needs.site-image.outputs.digest }}
+      DEPLOY_HOST: ${{ vars.SITE_DEPLOY_HOST }}
+      DEPLOY_USER: ${{ vars.SITE_DEPLOY_USER }}
+      DEPLOY_PATH: ${{ vars.SITE_DEPLOY_PATH }}
+      SITE_DOMAIN: ${{ vars.SITE_DOMAIN }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          sparse-checkout: deploy/site
+
+      - name: SSH
+        env:
+          SSH_KEY: ${{ secrets.SITE_DEPLOY_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.SITE_DEPLOY_KNOWN_HOSTS }}
+        run: |
+          : "${DEPLOY_HOST:?}" "${DEPLOY_USER:?}" "${DEPLOY_PATH:?}" "${SITE_DOMAIN:?}" "${SSH_KEY:?}" "${KNOWN_HOSTS:?}"
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_deploy && chmod 600 ~/.ssh/id_deploy
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          printf 'Host deploy\n  HostName %s\n  User %s\n  IdentityFile ~/.ssh/id_deploy\n  IdentitiesOnly yes\n  StrictHostKeyChecking yes\n' \
+            "$DEPLOY_HOST" "$DEPLOY_USER" > ~/.ssh/config
+
+      # compose.yml, Caddyfile e deploy.sh vêm do git a cada deploy; o .env do servidor fica.
+      - name: Sync deploy files
+        run: scp deploy/site/compose.yml deploy/site/Caddyfile deploy/site/deploy.sh "deploy:${DEPLOY_PATH}/"
+
+      - name: Deploy ${{ env.IMAGE_REF }}
+        run: |
+          # shellcheck disable=SC2029 # expandir no runner é o objetivo
+          ssh deploy "cd '${DEPLOY_PATH}' && ./deploy.sh '${IMAGE_REF}'"
+
+      - name: Smoke test
+        run: |
+          for _ in $(seq 1 10); do
+            if curl -fsS --max-time 10 "https://${SITE_DOMAIN}/healthz" && curl -fsS --max-time 10 -o /dev/null "https://${SITE_DOMAIN}/llms.txt"; then
+              echo; echo "ok: https://${SITE_DOMAIN}"; exit 0
+            fi
+            sleep 6
+          done
+          echo "site não respondeu em https://${SITE_DOMAIN}" >&2; exit 1
+
   # Check estável para o ruleset: os jobs acima são pulados quando o app não mudou,
-  # então não servem como status check obrigatório.
+  # então não servem como status check obrigatório. O deploy fica de fora: é pós-merge.
   ci-result:
     name: CI result
-    needs: [changes, site, gateway]
+    needs: [changes, site, site-image, gateway, gateway-image]
     if: always()
     runs-on: ubuntu-latest
     steps:
       - name: Check CI result
         env:
-          CHANGES_RESULT: ${{ needs.changes.result }}
-          SITE_RESULT: ${{ needs.site.result }}
-          GATEWAY_RESULT: ${{ needs.gateway.result }}
+          RESULTS: ${{ toJSON(needs) }}
         run: |
-          echo "changes=${CHANGES_RESULT} site=${SITE_RESULT} gateway=${GATEWAY_RESULT}"
-          if [ "${CHANGES_RESULT}" != "success" ]; then exit 1; fi
-          for R in "${SITE_RESULT}" "${GATEWAY_RESULT}"; do
-            case "$R" in
-              success|skipped) ;;
-              *) exit 1 ;;
-            esac
-          done
+          echo "$RESULTS" | jq -r 'to_entries[] | "\(.key)=\(.value.result)"'
+          test "$(echo "$RESULTS" | jq -r '.changes.result')" = success
+          echo "$RESULTS" | jq -e 'to_entries | all(.value.result == "success" or .value.result == "skipped")' >/dev/null

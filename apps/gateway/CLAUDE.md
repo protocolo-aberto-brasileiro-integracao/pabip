@@ -14,6 +14,10 @@ arquitetura e operação estão no `README.md` desta pasta.
   (`prisma/output-sink/schema.prisma`). O `postinstall` gera os dois clients.
 - **Node 24:** o `Dockerfile` usa `node:24-bookworm-slim` e o CI usa o `.nvmrc` da raiz
   (`lts/krypton`). Mudar a versão de Node exige mudar os dois juntos.
+- **Imagem e releases:** publicada em `ghcr.io/protocolo-aberto-brasileiro-integracao/pabip-gateway`.
+  `edge` a cada push na main; `X.Y.Z`, `X.Y` e `latest` só com a tag `gateway-vX.Y.Z`
+  (`.github/workflows/release.yml`). O instalador (`pabip-gateway-installer`) e o
+  `docker-compose.prod.yml.example` consomem `latest`.
 - **SDK:** os DTOs e contratos do protocolo vêm de `@protocolo-aberto-brasileiro-integracao/pabip-sdk`
   (repo `lib-pabip-sdk`, fora deste monorepo).
 

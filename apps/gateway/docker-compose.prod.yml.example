@@ -29,7 +29,7 @@ services:
   # this migration (`boot-guard.ts` refuses to boot on a schema mismatch
   # instead of trying to fix it — see `docker-entrypoint.sh`).
   migrate:
-    image: ${GATEWAY_IMAGE:-pabip-gateway}:${GATEWAY_IMAGE_TAG:-latest}
+    image: ${GATEWAY_IMAGE:-ghcr.io/protocolo-aberto-brasileiro-integracao/pabip-gateway}:${GATEWAY_IMAGE_TAG:-latest}
     command: ['migrate-only']
     restart: 'no'
     environment:
@@ -39,7 +39,7 @@ services:
       - internal
 
   gateway:
-    image: ${GATEWAY_IMAGE:-pabip-gateway}:${GATEWAY_IMAGE_TAG:-latest}
+    image: ${GATEWAY_IMAGE:-ghcr.io/protocolo-aberto-brasileiro-integracao/pabip-gateway}:${GATEWAY_IMAGE_TAG:-latest}
     depends_on:
       migrate:
         condition: service_completed_successfully

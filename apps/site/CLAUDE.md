@@ -31,6 +31,13 @@ npx playwright test      # e2e (depois do build); screenshots vão para test-res
 npm run qa               # depois do build: Lighthouse/axe → qa-report/
 ```
 
+## Imagem
+
+`Dockerfile` (contexto = raiz do monorepo, filtrado por `Dockerfile.dockerignore`): build do
+Docusaurus em Node 24 e Caddy sem privilégios servindo `build/` na 8080 (`Caddyfile`, com
+`/healthz`). Arquivo gerado novo precisa entrar no `.gitignore` **e** no `Dockerfile.dockerignore`.
+Senão, o split falha no build da imagem (EXDEV ao renomear pasta copiada do disco).
+
 ## Regras
 
 - Afirmação normativa (DEVE, NÃO DEVE, DEVERIA, PODE…) só existe em `spec/PROTOCOLO.md`. Página

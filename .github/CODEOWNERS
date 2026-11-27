@@ -17,7 +17,8 @@
 # Marca
 /marca/                 @protocolo-aberto-brasileiro-integracao/mantenedores
 
-# Pipelines
+# Deploy e pipelines
+/deploy/                @protocolo-aberto-brasileiro-integracao/mantenedores
 /.github/               @protocolo-aberto-brasileiro-integracao/mantenedores
 
 # Contexto de agentes
