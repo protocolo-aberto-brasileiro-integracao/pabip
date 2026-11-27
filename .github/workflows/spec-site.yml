@@ -1,0 +1,44 @@
+name: Spec + Site
+
+on:
+  pull_request:
+    paths: ['spec/**', 'site/**', 'marca/**', '.github/workflows/spec-site.yml']
+  push:
+    branches: [main]
+    paths: ['spec/**', 'site/**', 'marca/**', '.github/workflows/spec-site.yml']
+
+jobs:
+  check-and-build:
+    name: check-and-build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: site
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      # Conferência site × spec/PROTOCOLO.md (cobertura, normativo, âncoras, snapshots, OpenAPI…)
+      - name: Checks
+        run: npm run check
+
+      # Garante que cada check pega o defeito que deveria pegar.
+      - name: Negative checks
+        run: npm run check:negative
+
+      - name: Build
+        run: npm run build
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: site-build
+          path: site/build
+          retention-days: 7

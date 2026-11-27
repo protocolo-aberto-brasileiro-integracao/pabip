@@ -1,4 +1,4 @@
-name: CI Pipeline
+name: Gateway CI Pipeline
 
 on:
   workflow_call: {}
@@ -16,6 +16,9 @@ jobs:
     # test relies on it being *absent* from the ambient environment —
     # found by setting it job-wide and watching that unit test start
     # passing for the wrong reason. Scoped to the "E2E tests" step only.
+    defaults:
+      run:
+        working-directory: gateway
     env:
       DATABASE_URL: postgresql://gateway:gateway@localhost:5432/gateway?schema=public
     services:
@@ -42,6 +45,8 @@ jobs:
           # Matches the Dockerfile's own ARG NODE_IMAGE (node:20-bookworm-slim)
           # so CI exercises the same Node major the production image ships.
           node-version: '20'
+          cache: npm
+          cache-dependency-path: gateway/package-lock.json
 
       # A single `npm ci` at the root installs both workspaces (the gateway
       # app and `cli/`, declared via package.json's `workspaces: ["cli"]`).
