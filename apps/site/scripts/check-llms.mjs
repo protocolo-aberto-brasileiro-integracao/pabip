@@ -39,7 +39,7 @@ const EXCLUDE = [
   [/^\/qa\//, 'fixture de QA'],
   [/^\/api\//, 'Swagger UI autocontido (3.2)'],
   [/^\/index\.html$/, 'raiz: só redireciona para /docs/introducao'],
-  [/^\/search\/index\.html$/, 'página de resultados da busca local (Fase 5), sem conteúdo próprio'],
+  [/^\/search(?:\/index)?\.html$/, 'página de resultados da busca local (Fase 5), sem conteúdo próprio'],
   [/^\/especificacao\/[^/]+\/imprimir(?:\/index)?\.html$/, 'versão para impressão (Fase 6): junta as páginas da spec, que já têm .md'],
 ];
 const htmlRoutes = [];
@@ -138,7 +138,8 @@ for (const f of [...mdFiles, '/llms.txt', '/llms-full.txt']) {
   for (const [, u] of body.matchAll(/\]\((\/[^)#\s]*)/g)) {
     const path = decodeURI(u);
     if (path.startsWith('/api/')) continue; // Swagger UI e .yaml: conferidos por check-openapi --published
-    if (!fileSet.has(path) && !fileSet.has(`${path.replace(/\/$/, '')}/index.html`)) r.error(`${f}: link interno sem destino no build: ${u}`);
+    // trailingSlash: false gera <rota>.html; a forma <rota>/index.html fica aceita para a raiz das abas.
+    if (!fileSet.has(path) && !fileSet.has(`${path}.html`) && !fileSet.has(`${path.replace(/\/$/, '')}/index.html`)) r.error(`${f}: link interno sem destino no build: ${u}`);
   }
 }
 

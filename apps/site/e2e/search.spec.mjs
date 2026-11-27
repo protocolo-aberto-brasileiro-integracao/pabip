@@ -1,4 +1,5 @@
 // Fase 5 — busca local ⌘K/Ctrl+K (offline), páginas de Adotantes/Comunidade e Dono em rascunho.
+import {readFileSync} from 'node:fs';
 import {test, expect} from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 
@@ -90,7 +91,11 @@ test('galeria de logos: 5 downloads servidos', async ({page, request}) => {
   for (const h of await links.evaluateAll((as) => as.map((a) => a.getAttribute('href')))) expect((await request.get(h)).status(), h).toBe(200);
 });
 
-test('build de rascunho (npm run build) mostra os <Dono> marcados', async ({page}) => {
-  await page.goto('/adotantes/');
-  await expect(page.locator('.pabip-dono[data-dono="D-11"]')).toBeVisible();
+test('build de rascunho (npm run build) mostra um marcador por <Dono> pendente do conteúdo', async ({page}) => {
+  // As decisões podem já ter sido resolvidas (hoje não há nenhuma pendente): o teste confere
+  // que o número de marcadores na página é o número de <Dono> no .mdx, seja ele qual for.
+  const pendentes = (readFileSync(new URL('../content/adotantes/index.mdx', import.meta.url), 'utf8').match(/<Dono\b/g) ?? []).length;
+  await page.goto('/adotantes');
+  await expect(page.locator('h1')).toBeVisible();
+  await expect(page.locator('.pabip-dono')).toHaveCount(pendentes);
 });

@@ -82,6 +82,10 @@ jobs:
         working-directory: apps/site
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          # Histórico completo: a data de "Última atualização" e o <lastmod> do sitemap
+          # vêm do último commit de cada arquivo (com clone raso, seriam todos iguais).
+          fetch-depth: 0
 
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:

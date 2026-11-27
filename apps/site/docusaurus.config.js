@@ -5,17 +5,23 @@ import {prismLight, prismDark} from './src/theme/prism-pabip.mjs';
 import {mermaidThemeVariables, mermaidThemeCSS} from './src/theme/mermaid-pabip.mjs';
 import llmsManifest from './src/plugins/llms-manifest.mjs';
 import searchFold from './src/plugins/search-fold.mjs';
-import {existsSync, readFileSync} from 'node:fs';
+import {SITE_REDIRECTS, specAtual, specAtualPath, specSnapshots} from './redirects.mjs';
+import {execFileSync} from 'node:child_process';
 
-// Fase 6: versões congeladas da Especificação (scripts/snapshot-version.mjs).
-// Recomendação do plano (doc 02 §2.2, doc 03 §2.5), registrada no relatório 6:
-// o snapshot mais recente é a versão ATUAL (lastVersion, /especificacao/v0.4/…);
-// o PROTOCOLO.md vivo é o RASCUNHO (/especificacao/rascunho/…, banner "unreleased").
-const specSnapshots = existsSync(new URL('./spec_versions.json', import.meta.url))
-  ? JSON.parse(readFileSync(new URL('./spec_versions.json', import.meta.url), 'utf8'))
-  : [];
-const specAtual = specSnapshots[0] ?? null;
-const specAtualPath = specAtual ? `/especificacao/${specAtual}/` : '/especificacao/rascunho/';
+// "Última atualização" e <lastmod> vêm do git; o Docusaurus falha com showLastUpdateTime
+// fora de um repositório (ex.: build da imagem Docker, que não leva o .git). Sem git, sem data.
+const inGit = (() => {
+  try {
+    execFileSync('git', ['rev-parse', '--is-inside-work-tree'], {stdio: 'ignore'});
+    return true;
+  } catch {
+    return false;
+  }
+})();
+
+// Fase 6: versões congeladas da Especificação (scripts/snapshot-version.mjs): a mais recente
+// é a versão ATUAL (/especificacao/v0.4/…); o PROTOCOLO.md vivo é o RASCUNHO. A lista de
+// redirecionamentos e o caminho da Atual ficam em redirects.mjs (também gera o _redirects).
 // Configuração do site do PABIP (subetapa 1.1 — scaffold).
 // Marca (2.1): tokens/logos copiados por scripts/sync-brand.mjs; fontes locais.
 // Layout MCP (2.2): src/css/layout.css + wraps em src/theme (sem eject).
@@ -35,6 +41,10 @@ const config = {
 
   url: 'https://pabip.com.br',
   baseUrl: '/',
+  // URLs sem barra final em tudo (canonical, sitemap, links): cada página vira <rota>.html,
+  // que o Cloudflare (html_handling auto-trailing-slash) e o Caddy servem em /<rota> sem
+  // redirecionar. Com barra, o canonical apontava para uma URL que respondia 307.
+  trailingSlash: false,
 
   onBrokenLinks: 'throw',
   onBrokenAnchors: 'throw',
@@ -98,13 +108,15 @@ const config = {
         docs: {
           path: 'content/docs',
           routeBasePath: 'docs',
+          // Data do último commit da página: "Última atualização" e <lastmod> do sitemap.
+          showLastUpdateTime: inGit,
           sidebarPath: './sidebars/docs.js',
           breadcrumbs: false,
           rehypePlugins: [rehypeFocusableTables],
         },
         blog: false,
         // Fase 4: sitemap nativo; fixtures de QA e a raiz (só redireciona) ficam fora.
-        sitemap: {ignorePatterns: ['/qa/**', '/', '/search', '/especificacao/*/imprimir']},
+        sitemap: {lastmod: inGit ? 'date' : null, ignorePatterns: ['/qa/**', '/', '/search', '/especificacao/*/imprimir']},
         theme: {
           // Ordem: tokens da marca → @font-face locais → mapeamento para Infima.
           customCss: ['./src/css/tokens.css', './src/css/fonts.css', './src/css/brand.css', './src/css/layout.css', './src/css/components.css', './src/css/print.css'],
@@ -125,6 +137,8 @@ const config = {
         // Gerado a partir de PROTOCOLO.md (subetapa 1.2); não editar à mão.
         path: '.generated/spec',
         routeBasePath: 'especificacao',
+        // Data do último commit da página: "Última atualização" e <lastmod> do sitemap.
+        showLastUpdateTime: inGit,
         sidebarPath: './sidebars/spec.js',
         breadcrumbs: false,
         rehypePlugins: [rehypeFocusableTables],
@@ -154,6 +168,8 @@ const config = {
         id: 'adotantes',
         path: 'content/adotantes',
         routeBasePath: 'adotantes',
+        // Data do último commit da página: "Última atualização" e <lastmod> do sitemap.
+        showLastUpdateTime: inGit,
         sidebarPath: './sidebars/adotantes.js',
         breadcrumbs: false,
         rehypePlugins: [rehypeFocusableTables],
@@ -165,6 +181,8 @@ const config = {
         id: 'comunidade',
         path: 'content/comunidade',
         routeBasePath: 'comunidade',
+        // Data do último commit da página: "Última atualização" e <lastmod> do sitemap.
+        showLastUpdateTime: inGit,
         sidebarPath: './sidebars/comunidade.js',
         breadcrumbs: false,
         rehypePlugins: [rehypeFocusableTables],
@@ -174,21 +192,58 @@ const config = {
       // Alias da spec (doc 02 §2.2): → versão Atual; → Rascunho enquanto não houver Atual.
       '@docusaurus/plugin-client-redirects',
       {
-        redirects: [
-          {
-            from: ['/especificacao', '/especificacao/latest'],
-            to: specAtualPath,
-          },
-          // Fase 5: a aba Comunidade não tem página raiz (como /community do MCP).
-          {from: '/comunidade', to: '/comunidade/contribuir'},
-        ],
+        redirects: SITE_REDIRECTS,
       },
     ],
+  ],
+
+  // Dados estruturados do site (JSON-LD) em todas as páginas; cada página de docs/spec soma
+  // TechArticle e BreadcrumbList (src/theme/DocItem/Metadata).
+  headTags: [
+    {
+      tagName: 'script',
+      attributes: {type: 'application/ld+json'},
+      innerHTML: JSON.stringify({
+        '@context': 'https://schema.org',
+        '@graph': [
+          {
+            '@type': 'WebSite',
+            '@id': 'https://pabip.com.br/#website',
+            url: 'https://pabip.com.br',
+            name: 'PABIP',
+            alternateName: 'Protocolo Aberto Brasileiro de Integração Público-Privado para Segurança Pública',
+            inLanguage: 'pt-BR',
+            publisher: {'@id': 'https://pabip.com.br/#organization'},
+          },
+          {
+            '@type': 'Organization',
+            '@id': 'https://pabip.com.br/#organization',
+            name: 'PABIP — Protocolo Aberto Brasileiro de Integração Público-Privado',
+            url: 'https://pabip.com.br',
+            logo: 'https://pabip.com.br/img/og-pabip.png',
+            sameAs: ['https://github.com/protocolo-aberto-brasileiro-integracao'],
+          },
+        ],
+      }),
+    },
   ],
 
   themeConfig:
     /** @type {import('@docusaurus/preset-classic').ThemeConfig} */
     ({
+      // Imagem de compartilhamento (og:image / twitter:image): scripts/build-og-image.mjs.
+      image: 'img/og-pabip.png',
+      // Padrão para páginas sem description própria (as de docs/spec têm a delas).
+      metadata: [
+        {
+          name: 'description',
+          content:
+            'Especificação técnica aberta para a cooperação entre o setor privado e o poder público em segurança urbana no Brasil.',
+        },
+        {property: 'og:locale', content: 'pt_BR'},
+        {property: 'og:site_name', content: 'PABIP'},
+        {name: 'twitter:image:alt', content: 'PABIP — Protocolo Aberto Brasileiro de Integração Público-Privado para Segurança Pública'},
+      ],
       // Sintaxe só com cores da marca (sem azul).
       prism: {theme: prismLight, darkTheme: prismDark},
       colorMode: {

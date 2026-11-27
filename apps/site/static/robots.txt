@@ -1,0 +1,16 @@
+# PABIP — Protocolo Aberto Brasileiro de Integração Público-Privado para Segurança Pública
+# Especificação aberta (Apache-2.0). Buscadores, assistentes e modelos de IA são bem-vindos.
+#
+# Para LLMs e agentes:
+#   índice em Markdown ........ https://pabip.com.br/llms.txt
+#   texto completo ............ https://pabip.com.br/llms-full.txt
+#   cada página em Markdown ... a mesma URL com o sufixo .md (ex.: /docs/introducao.md)
+
+User-agent: *
+Content-Signal: search=yes, ai-input=yes, ai-train=yes
+Allow: /
+# Fixtures de teste e a página de resultados da busca local não são conteúdo.
+Disallow: /qa/
+Disallow: /search
+
+Sitemap: https://pabip.com.br/sitemap.xml

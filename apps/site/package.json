@@ -38,6 +38,7 @@
     "snapshot": "node scripts/snapshot-version.mjs",
     "check:snapshots": "node scripts/check-snapshots.mjs",
     "pdf": "node scripts/build-pdf.mjs",
+    "og-image": "node scripts/build-og-image.mjs",
     "qa": "node scripts/qa.mjs"
   },
   "dependencies": {

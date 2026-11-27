@@ -13,6 +13,11 @@
 	@health path /healthz
 	respond @health "ok" 200
 
+	# _redirects é configuração do Cloudflare, não conteúdo. A raiz vai para a introdução.
+	@internal path /_redirects
+	respond @internal 404
+	redir / /docs/introducao 301
+
 	header {
 		X-Content-Type-Options nosniff
 		Referrer-Policy strict-origin-when-cross-origin
@@ -30,8 +35,13 @@
 	@markdown path *.md
 	header @markdown Content-Type "text/markdown; charset=utf-8"
 
-	# URLs sem barra final (padrão do Docusaurus) resolvem para o index.html da pasta.
-	try_files {path} {path}.html {path}/index.html
+	# URLs canônicas não têm barra final: /rota/ vai para /rota (links antigos, como no Cloudflare).
+	@trailing path_regexp trailing ^(.+)/$
+	redir @trailing {re.trailing.1} 308
+
+	# trailingSlash: false gera <rota>.html, e pode existir uma pasta com o mesmo nome
+	# (ex.: adotantes.html e adotantes/), então o .html vem primeiro.
+	try_files {path}.html {path} {path}/index.html
 	file_server
 
 	handle_errors 404 {

@@ -22,3 +22,4 @@ apps/site/src/data/marca-tokens.json
 apps/site/static/img/logo-horizontal.svg
 apps/site/static/img/logo-horizontal-negativo.svg
 apps/site/static/img/favicon.svg
+apps/site/.wrangler

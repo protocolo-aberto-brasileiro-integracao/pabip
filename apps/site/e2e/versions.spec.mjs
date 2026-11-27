@@ -26,9 +26,9 @@ async function search(page, q) {
 }
 
 for (const from of ['/especificacao', '/especificacao/', '/especificacao/latest']) {
-  test(`redirect ${from} → versão Atual (/especificacao/v0.4/)`, async ({page}) => {
+  test(`redirect ${from} → versão Atual (/especificacao/v0.4)`, async ({page}) => {
     await page.goto(from);
-    await expect(page).toHaveURL(/\/especificacao\/v0\.4\/$/);
+    await expect(page).toHaveURL(/\/especificacao\/v0\.4$/);
   });
 }
 
@@ -62,8 +62,8 @@ test('seletor de versão troca entre v0.4 e Rascunho na mesma página (teclado)'
 
 test('aba Especificação e rodapé apontam para a versão Atual', async ({page}) => {
   await page.goto('/docs/introducao');
-  await expect(page.locator('.navbar a', {hasText: 'Especificação'}).first()).toHaveAttribute('href', /\/especificacao\/v0\.4\//);
-  await expect(page.locator('footer a', {hasText: 'Especificação'})).toHaveAttribute('href', '/especificacao/v0.4/');
+  await expect(page.locator('.navbar a', {hasText: 'Especificação'}).first()).toHaveAttribute('href', /\/especificacao\/v0\.4$/);
+  await expect(page.locator('footer a', {hasText: 'Especificação'})).toHaveAttribute('href', '/especificacao/v0.4');
 });
 
 for (const [v, re] of [['v0.4', /\/especificacao\/v0\.4\/eixo-1\/escopos/], ['rascunho', /\/especificacao\/rascunho\/eixo-1\/escopos/]]) {
@@ -126,14 +126,17 @@ test('rótulos de callout com inicial maiúscula', async ({page}) => {
   await expect(page.locator('.theme-admonition').first()).toContainText(/^(Dica|Observação|Aviso|Informação|Perigo|Cuidado)/);
 });
 
-test('sidebar escura: só o item ativo tem o contorno verde (categoria não)', async ({page}) => {
+test('sidebar escura: só o item ativo tem o fundo de destaque, sem aba nem contorno (categoria não)', async ({page}) => {
   await page.emulateMedia({colorScheme: 'dark'});
   await page.goto('/docs/implementar/leituras-de-placa/visao-geral', {waitUntil: 'networkidle'});
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   // expect.poll: espera a hidratação/transições de cor terminarem
-  await expect
-    .poll(async () => (await page.locator('.theme-doc-sidebar-container .menu__link--active').evaluateAll((as) => as.map((a) => getComputedStyle(a).boxShadow))).filter((s) => s !== 'none').length)
-    .toBe(1);
+  const styles = () =>
+    page.locator('.theme-doc-sidebar-container .menu__link--active').evaluateAll((as) =>
+      as.map((a) => ({bg: getComputedStyle(a).backgroundColor, shadow: getComputedStyle(a).boxShadow})),
+    );
+  await expect.poll(async () => (await styles()).filter((s) => s.bg !== 'rgba(0, 0, 0, 0)').length).toBe(1);
+  expect((await styles()).every((s) => s.shadow === 'none')).toBe(true);
 });
 
 test('índice de busca sem o glifo dos selos', async ({request}) => {

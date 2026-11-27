@@ -8,7 +8,7 @@
 //                            é conferida para não conter "[DONO"/pabip-dono.
 // Mesmas etapas nos dois modos (antes eram prebuild/postbuild do npm):
 //   check → sync:brand → check:contrast → build:api → docusaurus build →
-//   build-llms → check-llms → check:brand → check-placeholders --build →
+//   build-redirects → sitemap-lastmod → build-llms → check-llms → check:brand → check-placeholders --build →
 //   check-openapi --published.
 import {spawnSync} from 'node:child_process';
 import {SITE_DIR} from './lib/page-map.mjs';
@@ -30,6 +30,8 @@ const steps = [
   ['npm', ['run', 'check:contrast']],
   ['npm', ['run', 'build:api']],
   ['npm', ['run', 'docusaurus', '--', 'build', ...process.argv.slice(2).filter((a) => a !== '--release')]],
+  ['node', ['scripts/build-redirects.mjs']],
+  ['node', ['scripts/sitemap-lastmod.mjs']],
   ['node', ['scripts/build-llms.mjs']],
   ['node', ['scripts/check-llms.mjs']],
   ['npm', ['run', 'check:brand']],
