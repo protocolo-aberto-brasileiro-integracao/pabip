@@ -6,7 +6,7 @@ import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {isBlue, parseColor, readTokens} from '../scripts/lib/brand.mjs';
 
-const SHOTS = fileURLToPath(new URL('../../docs-plano/impl/screens-2.2/', import.meta.url));
+const SHOTS = fileURLToPath(new URL('../test-results/screens-2.2/', import.meta.url));
 mkdirSync(SHOTS, {recursive: true});
 
 const PAGES = [

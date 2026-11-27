@@ -1,5 +1,5 @@
 // PROTOCOLO.md → .generated/spec/*.md, guiado por page-map.yaml.
-// Ver docs-plano/03-plano-implementacao-site.md §2.3. A geração em si está em
+// A geração em si está em
 // lib/split-core.mjs; aqui só validamos e gravamos de forma ATÔMICA: nada é
 // escrito se houver erro, e a pasta nova substitui a antiga por rename.
 import {existsSync, mkdirSync, renameSync, rmSync, writeFileSync} from 'node:fs';

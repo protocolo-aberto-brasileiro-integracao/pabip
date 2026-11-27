@@ -2,7 +2,7 @@
 //   npm run build          → RASCUNHO local (PABIP_DRAFT=1): placeholders <Dono id="D-xx">
 //                            ficam visíveis no HTML e nos .md, marcados "[DONO D-xx]".
 //                            É o modo de `test:e2e` e do dia a dia enquanto houver
-//                            decisões do dono pendentes (docs-plano/impl/5-relatorio.md).
+//                            decisões do dono pendentes.
 //   npm run build:release  → RELEASE estrito (sem PABIP_DRAFT): o check-placeholders
 //                            FALHA se houver qualquer <Dono> no conteúdo, e a saída
 //                            é conferida para não conter "[DONO"/pabip-dono.

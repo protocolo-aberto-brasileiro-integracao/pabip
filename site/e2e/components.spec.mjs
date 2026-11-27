@@ -5,7 +5,7 @@ import {mkdirSync} from 'node:fs';
 import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 
-const SHOTS = fileURLToPath(new URL('../../docs-plano/impl/screens-2.3/', import.meta.url));
+const SHOTS = fileURLToPath(new URL('../test-results/screens-2.3/', import.meta.url));
 mkdirSync(SHOTS, {recursive: true});
 
 async function lockNetwork(page) {

@@ -8,7 +8,6 @@ Monorepo do PABIP: a especificação normativa, o site de documentação e a imp
 | [`site/`](site/) | Site de documentação (Docusaurus). Gera a aba Especificação a partir de `spec/PROTOCOLO.md` e publica o Swagger UI de `spec/openapi/` | A apresentação da norma |
 | [`gateway/`](gateway/) | Implementação de referência de um gateway PABIP (NestJS + Prisma), com a CLI em `gateway/cli/` | O comportamento de referência |
 | [`marca/`](marca/) | Tokens, logos e guia da marca usados pelo site | Identidade visual |
-| [`docs-plano/`](docs-plano/) | Planos e relatórios de implementação do site | Histórico de decisões |
 
 ## Como trabalhar
 
@@ -43,7 +42,6 @@ Os workflows em [`.github/workflows/`](.github/workflows/) rodam só quando a pa
 
 O gateway veio de [`pabip-gateway`](https://github.com/protocolo-aberto-brasileiro-integracao/pabip-gateway) com o histórico de commits preservado (`git log -- gateway/`).
 
-## Licenças
+## Licença
 
-- Gateway (`gateway/`): Apache-2.0 — ver [`gateway/LICENSE`](gateway/LICENSE).
-- Site (`site/`) e especificação (`spec/`): a definir antes de publicar o repositório.
+Todo o repositório (especificação, site e gateway) está sob a [Apache License 2.0](LICENSE).

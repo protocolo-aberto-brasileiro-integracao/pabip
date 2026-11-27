@@ -1,7 +1,6 @@
 // Núcleo puro do split (sem E/S de escrita): PROTOCOLO.md + page-map.yaml →
 // Map<out, conteúdo>. Usado por split-protocolo.mjs (que grava de forma
 // atômica) e por check-idempotent.mjs (que gera 2× e compara hashes).
-// Regras: docs-plano/03-plano-implementacao-site.md §2.3.
 import {readFileSync} from 'node:fs';
 import {posix} from 'node:path';
 import {indexHeadings, sectionNumber, specPages} from './page-map.mjs';

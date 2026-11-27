@@ -17,7 +17,6 @@ const specSnapshots = existsSync(new URL('./spec_versions.json', import.meta.url
 const specAtual = specSnapshots[0] ?? null;
 const specAtualPath = specAtual ? `/especificacao/${specAtual}/` : '/especificacao/rascunho/';
 // Configuração do site do PABIP (subetapa 1.1 — scaffold).
-// Ver docs-plano/03-plano-implementacao-site.md §1.4, §2 e §7.
 // Marca (2.1): tokens/logos copiados por scripts/sync-brand.mjs; fontes locais.
 // Layout MCP (2.2): src/css/layout.css + wraps em src/theme (sem eject).
 

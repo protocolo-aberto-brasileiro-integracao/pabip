@@ -3,7 +3,7 @@
  * Só referencia variáveis de tokens.css (cópia de marca/tokens.css); nenhum hex aqui.
  * Layout de 3 colunas, navbar de 2 linhas e foco: src/css/layout.css (2.2).
  *
- * Exceções/pendências (ver docs-plano/impl/2.1-relatorio.md):
+ * Exceções/pendências:
  * - P-4: strong/b = Poppins 600 (--ifm-font-weight-bold), exceção registrada.
  * - P-1: superfície escura = o próprio grafite com borda cinza-estrutura.
  * - P-2: texto secundário no escuro = branco (cinza-estrutura dá 3,1:1).

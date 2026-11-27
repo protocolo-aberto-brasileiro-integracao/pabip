@@ -1,6 +1,4 @@
 # Manifesto página ↔ cabeçalhos do PROTOCOLO.md (subetapa 1.2).
-# Formato: docs-plano/03-plano-implementacao-site.md §2.3; árvore, rótulos,
-# H1 e slugs: docs-plano/02-mapeamento-protocolo-para-paginas.md §3.2, §4.2, §5.
 #
 # - `sections` lista cabeçalhos pelo TEXTO (sem os `#`), nunca por linha.
 #   Cada cabeçalho do PROTOCOLO.md deve aparecer em exatamente um lugar:

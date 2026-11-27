@@ -40,3 +40,6 @@ yarn-error.log*
 
 # Rota de impressão gerada pelo split (Fase 6)
 /src/pages/especificacao
+
+# Relatório do npm run qa (Lighthouse, axe…)
+/qa-report

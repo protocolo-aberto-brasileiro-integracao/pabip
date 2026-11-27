@@ -1,6 +1,6 @@
 // QA da Fase 6 (doc 03 §5.1, §5.3 e §6). Uso: npm run build && npm run qa
 // Serve o build em localhost (scripts/lib/static-server.mjs: estático com gzip, como um
-// host de produção; o `docusaurus serve` não comprime) e grava em docs-plano/impl/qa-6/:
+// host de produção; o `docusaurus serve` não comprime) e grava em site/qa-report/ (não versionado):
 //   relatorio-qa.md / relatorio-qa.json  (resumo e veredito)
 //   lighthouse/<página>.html             (relatório completo do Lighthouse, mobile)
 // Itens:
@@ -24,7 +24,7 @@ import {startStaticServer} from './lib/static-server.mjs';
 
 const PORT = Number(process.env.PABIP_QA_PORT ?? 3232);
 const BASE = `http://localhost:${PORT}`;
-const OUT = join(SITE_DIR, '..', 'docs-plano', 'impl', 'qa-6');
+const OUT = join(SITE_DIR, 'qa-report');
 const RUNS = Number(process.env.PABIP_QA_LH_RUNS ?? 3);
 const PAGES = [
   '/docs/introducao',
@@ -290,5 +290,5 @@ const L = [
   '',
 ];
 writeFileSync(join(OUT, 'relatorio-qa.md'), L.join('\n'));
-console.log(`[qa] ${report.falhas.length ? `FALHOU (${report.falhas.length})` : 'ok'} — relatório em docs-plano/impl/qa-6/relatorio-qa.md`);
+console.log(`[qa] ${report.falhas.length ? `FALHOU (${report.falhas.length})` : 'ok'} — relatório em qa-report/relatorio-qa.md`);
 process.exit(report.falhas.length ? 1 : 0);

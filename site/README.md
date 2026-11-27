@@ -12,7 +12,7 @@ npm run serve   # serve build/ em http://localhost:3000
 npm run start   # desenvolvimento
 ```
 
-Estrutura (ver `docs-plano/03-plano-implementacao-site.md` §2.2):
+Estrutura:
 
 - `content/{docs,adotantes,comunidade}/` — conteúdo editorial escrito à mão.
 - `.generated/spec/` — páginas da Especificação geradas de `PROTOCOLO.md` (não versionado; não editar).
@@ -32,7 +32,7 @@ Fase 6 (QA, impressão, legado e snapshot):
 npm run snapshot -- v0.4   # congela a versão (spec_versioned_docs/version-v0.4 + _fonte/ com sha256); recusa regravar sem --force
 npm run check:snapshots    # sha256 da fonte congelada, regeneração idêntica e coverage/normative/anchors sobre cada snapshot (roda no `check`)
 npm run pdf                # depois do build: PDF da rota /especificacao/rascunho/imprimir → build/pdf/ (Chromium do Playwright, local)
-npm run qa                 # depois do build: Lighthouse mobile, axe, 404/redirects, teclado, 0 rede externa → docs-plano/impl/qa-6/
+npm run qa                 # depois do build: Lighthouse mobile, axe, 404/redirects, teclado, 0 rede externa → qa-report/ (não versionado)
 ```
 
 - A versão **Atual** é o snapshot mais recente de `spec_versions.json` (hoje v0.4): `/especificacao/` e `/especificacao/latest` redirecionam para ela. O `PROTOCOLO.md` vivo é o **Rascunho** (`/especificacao/rascunho/…`), com banner. Os checks rodam sobre um snapshot com `PABIP_SPEC_VERSION=v0.4`.

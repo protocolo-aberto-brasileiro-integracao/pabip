@@ -177,8 +177,7 @@ sistema. **Sem nenhum tom de azul.**
 | `verde-no`    | Verde Nó    | `#1B6B44` | Conexão entre os pontos da rede: nós e ligações do símbolo.     |
 | `verde-ativo` | Verde Ativo | `#C7F04B` | Protocolo em funcionamento: nó central do símbolo, CTA, pulso.  |
 
-**Cores de apoio** (mantidas do manual anterior; o guia da designer não as define —
-ver `docs-plano/00-relatorio-divergencias-marca.md`):
+**Cores de apoio** (mantidas do manual anterior; o guia da designer não as define):
 
 | Token             | Nome            | Hex       | Uso                                                       |
 | ----------------- | --------------- | --------- | --------------------------------------------------------- |
