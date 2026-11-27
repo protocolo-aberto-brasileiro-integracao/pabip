@@ -411,21 +411,12 @@ a.pabip-button--secondary:hover {
   padding: 0 var(--space-1);
 }
 
-/* Swagger UI embutido (3.2). O conteúdo do iframe tem CSS próprio (isento, §4.4-3). */
+/* Swagger UI (3.2): botões para o Swagger UI em página própria e o .yaml. */
 .pabip-api-embed__actions {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-3);
   margin-bottom: var(--space-4);
-}
-.pabip-api-embed__frame {
-  display: block;
-  width: 100%;
-  height: 80vh;
-  min-height: 32rem;
-  border: 1px solid var(--ifm-table-border-color);
-  border-radius: var(--radius-md);
-  background: var(--color-branco);
 }
 
 /* ---------- Fase 4: "Copiar página" (PageActions) e índice sr-only ---------- */

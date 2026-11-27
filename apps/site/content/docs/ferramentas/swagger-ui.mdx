@@ -5,7 +5,7 @@ description: Explore no navegador os quatro endpoints do recebimento de leituras
 normative: false
 ---
 
-O Swagger UI abaixo mostra a referência OpenAPI dos endpoints usados para [receber leituras de placa](/docs/implementar/leituras-de-placa/visao-geral): o webhook que o Ente Público expõe e os endpoints opcionais do Ente Privado que ele consome. Veja [como usar](#como-usar) e [o que está publicado](#o-que-está-publicado).
+O Swagger UI mostra a referência OpenAPI dos endpoints usados para [receber leituras de placa](/docs/implementar/leituras-de-placa/visao-geral): o webhook que o Ente Público expõe e os endpoints opcionais do Ente Privado que ele consome. Ele abre numa página própria; veja [como usar](#como-usar) e [o que está publicado](#o-que-está-publicado).
 
 <ApiEmbed html="pabip-recebendo-leituras-de-placa.html" yaml="pabip-recebendo-leituras-de-placa.openapi.yaml" title="Swagger UI: recebendo leituras de placa (Ente Público)" />
 
@@ -29,7 +29,7 @@ O Swagger UI abaixo mostra a referência OpenAPI dos endpoints usados para [rece
 
 ## O que está publicado
 
-- O arquivo OpenAPI é uma **cópia** de `swagger/pabip-recebendo-leituras-de-placa.openapi.yaml`, feita no build do site. Na cópia, `servers` traz só os placeholders `ente-publico.tld` e `ente-privado.tld`; nenhum host de ente privado específico é publicado.
+- O arquivo OpenAPI é uma **cópia** de `spec/openapi/pabip-recebendo-leituras-de-placa.openapi.yaml`, feita no build do site. Na cópia, `servers` traz só os placeholders `ente-publico.tld` e `ente-privado.tld`; nenhum host de ente privado específico é publicado.
 - A página do Swagger UI é autocontida: estilos, script e a especificação vão no próprio arquivo, sem CDN.
 - O OpenAPI é **informativo**. Em caso de diferença, vale a Especificação; o resumo dos endpoints com as seções normativas está em [OpenAPI · Leituras de placa](/especificacao/rascunho/referencia/openapi-leituras-de-placa).
 

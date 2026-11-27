@@ -2,7 +2,7 @@
 // 02 §3.1, com o subgrupo do guia e Ferramentas), eyebrow + badge, links
 // internos, trechos literais do Preâmbulo, Mermaid sem azul, placeholders
 // ausentes no build de release, axe e rede só local. 3.2: guia "Receber
-// leituras de placa", Swagger UI (iframe autocontido), catálogo de erros e
+// leituras de placa", Swagger UI (página própria autocontida), catálogo de erros e
 // OpenAPI gerados na Especificação.
 import {test, expect} from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
@@ -25,7 +25,7 @@ const PAGES = [
   {path: '/docs/implementar/leituras-de-placa/passo-3-detalhe', label: 'Passo 3 · Consultar o detalhe', eyebrow: 'Implementar', h1: 'Passo 3 — Consultar o detalhe do evento (opcional)', guide: true, codeGroups: 1},
   {path: '/docs/implementar/leituras-de-placa/passo-4-sensor-node', label: 'Passo 4 · Resolver o sensor node', eyebrow: 'Implementar', h1: 'Passo 4 — Resolver o sensor node (opcional)', guide: true, codeGroups: 2},
   {path: '/docs/implementar/leituras-de-placa/checklist', label: 'Checklist', eyebrow: 'Implementar', h1: 'Checklist de implementação', guide: true},
-  {path: '/docs/ferramentas/swagger-ui', label: 'Swagger UI', eyebrow: 'Ferramentas', h1: 'Testar a API com o Swagger UI', swagger: true},
+  {path: '/docs/ferramentas/swagger-ui', label: 'Swagger UI', eyebrow: 'Ferramentas', h1: 'Testar a API com o Swagger UI'},
   {path: '/docs/faq', label: 'Perguntas frequentes', eyebrow: 'Ajuda', h1: 'Perguntas frequentes'},
 ];
 const GROUPS = ['Comece aqui', 'Sobre o PABIP', 'Implementar', 'Ferramentas', 'Ajuda'];
@@ -48,8 +48,6 @@ async function lockNetwork(page) {
   return external;
 }
 
-// O conteúdo do iframe do Swagger UI tem CSS/HTML próprios (isento, doc 03 §4.4-3):
-// o axe avalia a página do site com o iframe excluído; o iframe tem title.
 async function axe(page, exclude = []) {
   let b = new AxeBuilder({page});
   for (const e of exclude) b = b.exclude(e);
@@ -139,7 +137,7 @@ for (const pg of PAGES) {
         await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
         if (pg.mermaid) await expect(page.locator('.docusaurus-mermaid-container svg')).toHaveCount(pg.mermaid, {timeout: 20_000});
         await page.locator('details.pabip-accordion').evaluateAll((ds) => ds.forEach((d) => (d.open = true)));
-        expect(await axe(page, pg.swagger ? ['iframe'] : [])).toEqual([]);
+        expect(await axe(page)).toEqual([]);
         expect(external).toEqual([]);
       });
     }
@@ -148,19 +146,21 @@ for (const pg of PAGES) {
 
 // --- 3.2: Swagger UI, catálogo de erros e OpenAPI ---
 
-test('Swagger UI: iframe autocontido renderiza as 4 operações sem rede externa', async ({page}) => {
+test('Swagger UI: página própria autocontida renderiza as 4 operações sem rede externa', async ({page}) => {
   await page.setViewportSize({width: 1280, height: 900});
-  const external = await lockNetwork(page); // page.route cobre também as requisições do iframe
+  const external = await lockNetwork(page);
   await page.goto('/docs/ferramentas/swagger-ui', {waitUntil: 'networkidle'});
-  const iframe = page.locator('iframe.pabip-api-embed__frame');
-  await expect(iframe).toHaveAttribute('src', API.html);
-  await expect(iframe).toHaveAttribute('title', /Swagger UI/);
-  const frame = page.frameLocator('iframe.pabip-api-embed__frame');
-  await expect(frame.locator('.swagger-ui .opblock')).toHaveCount(4, {timeout: 20_000});
-  // servers da cópia: só placeholders neutros (D-09)
-  const servers = await frame.locator('.servers select option').allInnerTexts();
-  expect(servers.map((t) => t.split(' ')[0].trim())).toEqual(['https://ente-publico.tld', 'https://ente-privado.tld']);
+  // A página do site só tem os botões: nada de iframe (o Swagger UI abre em página própria).
+  await expect(page.locator('iframe')).toHaveCount(0);
+  const open = page.locator('.pabip-api-embed a[target="_blank"]');
+  await expect(open).toHaveAttribute('href', API.html);
+  await expect(open).toHaveAttribute('title', /Swagger UI/);
   await expect(page.locator('.pabip-api-embed a[download]')).toHaveAttribute('href', API.yaml);
+  await page.goto(API.html, {waitUntil: 'networkidle'});
+  await expect(page.locator('.swagger-ui .opblock')).toHaveCount(4, {timeout: 20_000});
+  // servers da cópia: só placeholders neutros (D-09)
+  const servers = await page.locator('.servers select option').allInnerTexts();
+  expect(servers.map((t) => t.split(' ')[0].trim())).toEqual(['https://ente-publico.tld', 'https://ente-privado.tld']);
   expect(external).toEqual([]);
 });
 

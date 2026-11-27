@@ -87,8 +87,9 @@ export function CodeGroup({groupId = 'lang', children, ...rest}) {
 }
 
 /**
- * Swagger UI embutido (3.2; doc 03 §4.4): iframe do html autocontido copiado
- * para /api/ pelo build-api + download do .yaml publicado (servers neutros).
+ * Swagger UI (3.2; doc 03 §4.4): link para o html autocontido copiado para /api/
+ * pelo build-api, aberto em página própria, + download do .yaml publicado
+ * (servers neutros). Sem iframe: a página não é embutida no site.
  */
 export function ApiEmbed({html, yaml, title}) {
   const src = useBaseUrl(`/api/${html}`);
@@ -99,11 +100,10 @@ export function ApiEmbed({html, yaml, title}) {
         <a className="pabip-button pabip-button--primary" href={file} download>
           <span>Baixar OpenAPI (.yaml)</span>
         </a>
-        <a className="pabip-button pabip-button--secondary" href={src} target="_blank" rel="noopener">
-          <span>Abrir em tela cheia</span>
+        <a className="pabip-button pabip-button--secondary" href={src} target="_blank" rel="noopener" title={title}>
+          <span>Abrir o Swagger UI</span>
         </a>
       </div>
-      <iframe className="pabip-api-embed__frame" src={src} title={title} loading="lazy" />
     </div>
   );
 }

@@ -160,7 +160,7 @@ export function createConverter(ctx) {
       }
       case 'ApiEmbed':
         return block([
-          `- [${attrs.title ?? 'Swagger UI'} (abrir em tela cheia)](/api/${attrs.html})`,
+          `- [${attrs.title ?? 'Swagger UI'} (abre em página própria)](/api/${attrs.html})`,
           `- [Baixar OpenAPI (.yaml)](/api/${attrs.yaml})`,
         ]);
       default:
