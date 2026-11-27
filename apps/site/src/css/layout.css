@@ -250,8 +250,11 @@
   background: var(--ifm-menu-color-background-active);
 }
 
+/* Escuro: mesmo "chip" arredondado do claro, sem a aba verde à esquerda. Como a
+   marca não tem superfície escura (P-1), o chip é o grafite com contorno
+   cinza-estrutura; o inset não desloca o texto. */
 [data-theme='dark'] .menu__link--active:not(.menu__link--sublist) {
-  box-shadow: inset 2px 0 0 var(--ifm-menu-color-active);
+  box-shadow: inset 0 0 0 1px var(--color-cinza-estrutura);
 }
 
 /* Fase 6 (revisão 5): a categoria que contém a página ativa não repete o
