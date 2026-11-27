@@ -31,6 +31,12 @@ npx playwright test      # e2e (depois do build); screenshots vão para test-res
 npm run qa               # depois do build: Lighthouse/axe → qa-report/
 ```
 
+## Deploy
+
+Produção: Cloudflare Workers, Worker `pabib-website` (só static assets), domínio `pabip.com.br`.
+A configuração é `wrangler.jsonc` e os headers ficam em `cloudflare/_headers`. O CI publica o
+artefato `build/` do job de CI. Não mude o `name` do Worker: outro nome cria outro Worker.
+
 ## Imagem
 
 `Dockerfile` (contexto = raiz do monorepo, filtrado por `Dockerfile.dockerignore`): build do

@@ -23,7 +23,7 @@ recursos, não.
 | site    | `apps/site/`    | Docusaurus 3, Playwright                     | 3000                     |
 | gateway | `apps/gateway/` | NestJS 11, Prisma, PostgreSQL, Jest; CLI em `cli/` | 8080 (público), 8081 (admin) |
 | marca   | `marca/`        | tokens (`tokens.json`/`tokens.css`), logos, `MARCA.md` | —              |
-| deploy  | `deploy/site/`  | Docker Compose + Caddy (TLS automático)      | 80/443                   |
+| deploy  | `deploy/`       | guia de deploy; `deploy/site/` = hospedagem própria com Docker + Caddy | — |
 
 ### Como as partes se relacionam
 
@@ -65,13 +65,13 @@ só tem as ferramentas de commit.
   `pre-push` → testes do gateway + checks do site.
 - **CI/CD:** `.github/workflows/main.yml` detecta o que mudou (`dorny/paths-filter`) e roda só a
   trilha do app afetado:
-  - site: CI → imagem → deploy;
+  - site: CI → deploy no Cloudflare Workers (`apps/site/wrangler.jsonc`) + imagem no GHCR;
   - gateway: CI → imagem.
 
   O check obrigatório do ruleset é **`CI result`**. As imagens saem de `.github/workflows/image.yml`
   (reutilizável, multi-arch em runners nativos) e as releases, de `release.yml` (tags `<app>-vX.Y.Z`).
-- **Imagens:** `ghcr.io/protocolo-aberto-brasileiro-integracao/pabip-<app>`. Deploy sempre por digest.
-  Detalhes e setup do servidor em `deploy/README.md`.
+- **Imagens:** `ghcr.io/protocolo-aberto-brasileiro-integracao/pabip-<app>`. O deploy do site publica
+  exatamente o `build/` que o CI testou. Detalhes, tokens e rollback em `deploy/README.md`.
 - Runners do GitHub, nunca self-hosted: o repo é público. Actions fixadas por SHA.
 
 ## Versionamento

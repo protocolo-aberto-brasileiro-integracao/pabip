@@ -4,9 +4,10 @@
 # Fluxo:
 #   changes        -> dorny/paths-filter decide quais apps foram afetados.
 #   site           -> checks contra spec/PROTOCOLO.md, checks negativos e build.
-#   site-image     -> imagem do site (em paralelo com o CI). PR: só valida. main: publica no GHCR.
-#   deploy-site    -> main: troca a imagem no servidor do site por SSH (deploy/site) e confere
-#                     https://<domínio>/healthz. Só roda com SITE_DEPLOY_ENABLED=true.
+#   site-image     -> imagem do site (em paralelo com o CI). PR: só valida. main: publica no GHCR,
+#                     para quem quiser hospedar o site por conta própria (deploy/site).
+#   deploy-site    -> main: publica o build testado no Cloudflare Workers (apps/site/wrangler.jsonc)
+#                     e confere o domínio. Só roda com SITE_DEPLOY_ENABLED=true.
 #   gateway        -> lint, build, testes unitários, de integração e e2e com Postgres.
 #   gateway-image  -> imagem do gateway. PR: só valida. main: publica sha-<7> e edge.
 #                     Releases (gateway-vX.Y.Z -> X.Y.Z, X.Y, latest) saem do release.yml.
@@ -14,8 +15,8 @@
 #
 # Princípios (os mesmos de qualquer monorepo bem cuidado, sem depender de infra de ninguém):
 #   - runners do GitHub, nunca self-hosted: o repo é público e aceita PR de fork;
-#   - imagem imutável por commit (sha-<7>) e deploy por digest, nunca por tag móvel;
-#   - registry na própria org (GHCR); servidor de deploy escolhido pelo projeto;
+#   - imagem imutável por commit (sha-<7>); o deploy publica exatamente o artefato testado;
+#   - registry na própria org (GHCR); contas de hospedagem do projeto, não de uma empresa;
 #   - actions fixadas por SHA.
 name: CI
 
@@ -212,15 +213,17 @@ jobs:
       context: apps/gateway
       push: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
 
-  # Deploy do site no servidor do projeto (deploy/site). Configuração, no GitHub:
-  #   vars:    SITE_DEPLOY_ENABLED=true, SITE_DOMAIN, SITE_DEPLOY_HOST, SITE_DEPLOY_USER,
-  #            SITE_DEPLOY_PATH (pasta com compose.yml e .env no servidor)
-  #   secrets (environment site-production): SITE_DEPLOY_SSH_KEY, SITE_DEPLOY_KNOWN_HOSTS
-  # Rollback: "Re-run job" num deploy-site anterior (cada execução fixa o digest do seu commit),
-  # ou ./deploy.sh <imagem@sha256:...> no servidor.
+  # Deploy do site no Cloudflare Workers (Worker pabib-website, domínio pabip.com.br).
+  # Publica o MESMO build/ que o job "CI (site)" testou (artefato site-build): sem rebuild.
+  # Configuração no GitHub:
+  #   vars:    SITE_DEPLOY_ENABLED=true, CLOUDFLARE_ACCOUNT_ID, SITE_DOMAIN (ex.: pabip.com.br)
+  #   secret (environment site-production): CLOUDFLARE_API_TOKEN, com Workers Editor na conta
+  #            e Zone > Workers Routes > Edit só na zona do domínio
+  # Rollback: npx wrangler rollback (o Cloudflare guarda as versões) ou "Re-run job" num
+  # deploy anterior enquanto o artefato existir (7 dias).
   deploy-site:
     name: Deploy (site)
-    needs: [changes, site, site-image]
+    needs: [changes, site]
     if: >-
       github.event_name == 'push' && github.ref == 'refs/heads/main' &&
       needs.changes.outputs.site == 'true' && vars.SITE_DEPLOY_ENABLED == 'true'
@@ -232,46 +235,56 @@ jobs:
       group: deploy-site
       cancel-in-progress: false
     env:
-      IMAGE_REF: ${{ needs.site-image.outputs.image }}@${{ needs.site-image.outputs.digest }}
-      DEPLOY_HOST: ${{ vars.SITE_DEPLOY_HOST }}
-      DEPLOY_USER: ${{ vars.SITE_DEPLOY_USER }}
-      DEPLOY_PATH: ${{ vars.SITE_DEPLOY_PATH }}
+      WRANGLER_VERSION: 4.169.0
       SITE_DOMAIN: ${{ vars.SITE_DOMAIN }}
+    defaults:
+      run:
+        working-directory: apps/site
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          sparse-checkout: deploy/site
+          sparse-checkout: |
+            .nvmrc
+            apps/site/wrangler.jsonc
+            apps/site/cloudflare
+          sparse-checkout-cone-mode: false
 
-      - name: SSH
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: site-build
+          path: apps/site/build
+
+      - name: Add Cloudflare headers
+        run: cp cloudflare/_headers build/_headers
+
+      - name: Deploy to Cloudflare Workers
         env:
-          SSH_KEY: ${{ secrets.SITE_DEPLOY_SSH_KEY }}
-          KNOWN_HOSTS: ${{ secrets.SITE_DEPLOY_KNOWN_HOSTS }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          WRANGLER_SEND_METRICS: 'false'
         run: |
-          : "${DEPLOY_HOST:?}" "${DEPLOY_USER:?}" "${DEPLOY_PATH:?}" "${SITE_DOMAIN:?}" "${SSH_KEY:?}" "${KNOWN_HOSTS:?}"
-          install -m 700 -d ~/.ssh
-          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_deploy && chmod 600 ~/.ssh/id_deploy
-          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
-          printf 'Host deploy\n  HostName %s\n  User %s\n  IdentityFile ~/.ssh/id_deploy\n  IdentitiesOnly yes\n  StrictHostKeyChecking yes\n' \
-            "$DEPLOY_HOST" "$DEPLOY_USER" > ~/.ssh/config
+          : "${CLOUDFLARE_API_TOKEN:?}" "${CLOUDFLARE_ACCOUNT_ID:?}" "${SITE_DOMAIN:?}"
+          npx --yes "wrangler@${WRANGLER_VERSION}" deploy \
+            --tag "${GITHUB_SHA::7}" \
+            --message "github.com/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
 
-      # compose.yml, Caddyfile e deploy.sh vêm do git a cada deploy; o .env do servidor fica.
-      - name: Sync deploy files
-        run: scp deploy/site/compose.yml deploy/site/Caddyfile deploy/site/deploy.sh "deploy:${DEPLOY_PATH}/"
-
-      - name: Deploy ${{ env.IMAGE_REF }}
-        run: |
-          # shellcheck disable=SC2029 # expandir no runner é o objetivo
-          ssh deploy "cd '${DEPLOY_PATH}' && ./deploy.sh '${IMAGE_REF}'"
-
+      # Confere que o domínio já serve ESTE build: o llms.txt publicado tem de ser
+      # idêntico ao do artefato (o Cloudflare propaga em segundos).
       - name: Smoke test
         run: |
-          for _ in $(seq 1 10); do
-            if curl -fsS --max-time 10 "https://${SITE_DOMAIN}/healthz" && curl -fsS --max-time 10 -o /dev/null "https://${SITE_DOMAIN}/llms.txt"; then
-              echo; echo "ok: https://${SITE_DOMAIN}"; exit 0
+          EXPECTED="$(sha256sum build/llms.txt | cut -d' ' -f1)"
+          for _ in $(seq 1 12); do
+            GOT="$(curl -fsS --max-time 10 "https://${SITE_DOMAIN}/llms.txt?ci=${GITHUB_RUN_ID}" | sha256sum | cut -d' ' -f1 || true)"
+            if [ "$GOT" = "$EXPECTED" ] && curl -fsS --max-time 10 -o /dev/null "https://${SITE_DOMAIN}/"; then
+              echo "ok: https://${SITE_DOMAIN} serve o build ${GITHUB_SHA::7}"; exit 0
             fi
-            sleep 6
+            sleep 5
           done
-          echo "site não respondeu em https://${SITE_DOMAIN}" >&2; exit 1
+          echo "https://${SITE_DOMAIN} não está servindo o build ${GITHUB_SHA::7}" >&2; exit 1
 
   # Check estável para o ruleset: os jobs acima são pulados quando o app não mudou,
   # então não servem como status check obrigatório. O deploy fica de fora: é pós-merge.

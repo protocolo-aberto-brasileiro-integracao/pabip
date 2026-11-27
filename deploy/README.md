@@ -1,72 +1,88 @@
 # Deploy
 
 O PABIP é um projeto aberto e independente: nada aqui depende da infraestrutura de uma
-empresa. Cada app vira uma **imagem de container** publicada no registry da própria org no
-GitHub (GHCR) e roda em qualquer servidor com Docker que o projeto controle.
+empresa. As contas de hospedagem e o registry são do próprio projeto.
 
-| App | Imagem | Como chega à produção |
+| App | Onde roda | Como chega à produção |
 |---|---|---|
-| site | `ghcr.io/protocolo-aberto-brasileiro-integracao/pabip-site` | Push na `main` publica `sha-<7>` e `latest` e faz deploy no servidor do site (`deploy/site`) |
-| gateway | `ghcr.io/protocolo-aberto-brasileiro-integracao/pabip-gateway` | Push na `main` publica `sha-<7>` e `edge`. A tag `gateway-vX.Y.Z` publica `X.Y.Z`, `X.Y` e `latest`, que é o que os adotantes usam (instalador e `apps/gateway/docker-compose.prod.yml.example`) |
+| site | Cloudflare Workers (Worker `pabib-website`, domínio `pabip.com.br`) | Push na `main` que mexe no site: o job `Deploy (site)` publica o `build/` que o CI acabou de testar |
+| gateway | Na infraestrutura de cada adotante | Push na `main` publica `ghcr.io/protocolo-aberto-brasileiro-integracao/pabip-gateway:sha-<7>` e `edge`. A tag `gateway-vX.Y.Z` publica `X.Y.Z`, `X.Y` e `latest`, que é o que o instalador e o `apps/gateway/docker-compose.prod.yml.example` usam |
 
-As imagens são multi-arch (`linux/amd64` e `linux/arm64`), buildadas em runners nativos em
-paralelo. O deploy usa sempre o **digest** do commit, nunca uma tag móvel.
+As imagens de container (`pabip-site` e `pabip-gateway`) são multi-arch (`linux/amd64` e
+`linux/arm64`), buildadas em runners nativos em paralelo e publicadas no GHCR da org.
 
-## Site: preparar o servidor (uma vez)
+## Site: Cloudflare Workers
 
-Requisitos: um servidor Linux com Docker Engine e o plugin Compose, portas 80 e 443 abertas,
-e o DNS do domínio (registro A/AAAA) apontando para ele.
+A configuração do Worker está versionada em [`apps/site/wrangler.jsonc`](../apps/site/wrangler.jsonc):
+só arquivos estáticos, `auto-trailing-slash`, página 404 do Docusaurus, `*.workers.dev` e
+URLs de preview desligados, e `pabip.com.br` como custom domain. Os headers de segurança e o
+cache dos assets ficam em [`apps/site/cloudflare/_headers`](../apps/site/cloudflare/_headers).
 
-1. Crie um usuário de deploy com acesso ao Docker e uma chave SSH só para o CI:
-   ```bash
-   sudo useradd -m -s /bin/bash -G docker pabip-deploy
-   ssh-keygen -t ed25519 -N '' -C pabip-site-deploy -f pabip-site-deploy
-   # conteúdo de pabip-site-deploy.pub -> /home/pabip-deploy/.ssh/authorized_keys
-   ```
-2. Crie a pasta do site e o `.env`:
-   ```bash
-   sudo -u pabip-deploy mkdir -p /srv/pabip-site
-   # copie deploy/site/{compose.yml,Caddyfile,deploy.sh,.env.example} para lá
-   cp .env.example .env   # ajuste SITE_DOMAIN e ACME_EMAIL
-   ```
-3. Suba pela primeira vez (`:latest`). O Caddy emite o certificado sozinho:
-   ```bash
-   docker compose up -d --wait
-   ```
-4. No GitHub, em **Settings → Environments**, crie o environment `site-production`, com
-   proteção para a branch `main`, e cadastre nele:
-   - secrets: `SITE_DEPLOY_SSH_KEY` (a chave privada) e `SITE_DEPLOY_KNOWN_HOSTS` (saída de
-     `ssh-keyscan -t ed25519 <host>`, conferida com o fingerprint do servidor);
-   - em **Settings → Variables**, as variáveis do repositório `SITE_DEPLOY_ENABLED=true`,
-     `SITE_DOMAIN`, `SITE_DEPLOY_HOST`, `SITE_DEPLOY_USER` e `SITE_DEPLOY_PATH` (ex.:
-     `/srv/pabip-site`).
+### Configurar (uma vez)
 
-Sem `SITE_DEPLOY_ENABLED=true`, o CI publica a imagem mas não faz deploy.
+1. No Cloudflare, crie um **API token** com:
+   - *Account* › **Workers Scripts › Edit** (ou o papel Workers Editor), só na conta do projeto;
+   - *Zone* › **Workers Routes › Edit**, só na zona `pabip.com.br` (o deploy declara o custom domain).
+2. No GitHub, em **Settings → Environments**, crie o environment `site-production` (proteção:
+   só a branch `main`) com o secret `CLOUDFLARE_API_TOKEN`.
+3. Em **Settings → Variables**, crie as variáveis do repositório `SITE_DEPLOY_ENABLED=true`,
+   `CLOUDFLARE_ACCOUNT_ID` e `SITE_DOMAIN=pabip.com.br`.
 
-## Site: como o deploy funciona
+Sem `SITE_DEPLOY_ENABLED=true`, o CI testa e builda o site, mas não publica.
 
-O job `deploy-site` do [`main.yml`](../.github/workflows/main.yml) só roda depois de o CI
-do site e a imagem passarem. Ele:
+### Como o deploy funciona
 
-1. copia `compose.yml`, `Caddyfile` e `deploy.sh` do git para o servidor (o `.env` fica);
-2. roda `./deploy.sh ghcr.io/…/pabip-site@sha256:<digest>`. O script grava o digest no `.env`,
-   faz `pull`, sobe e espera o container ficar *healthy*. Se não ficar, volta sozinho para a
-   imagem anterior e o job falha;
-3. confere `https://<domínio>/healthz` e `/llms.txt`.
+O job `Deploy (site)` do [`main.yml`](../.github/workflows/main.yml) roda depois do
+`CI (site)` passar:
 
-**Rollback:** no GitHub, abra uma execução anterior do `main.yml` e use **Re-run** no job
-`Deploy (site)`, porque cada execução fixa o digest do seu commit. Ou rode no servidor
-`./deploy.sh ghcr.io/…/pabip-site@sha256:<digest>`.
+1. baixa o artefato `site-build` (o mesmo build que os checks aprovaram) e adiciona o `_headers`;
+2. roda `wrangler deploy`, que cria uma versão nova do Worker marcada com o commit (`--tag`) e o
+   link da execução do CI (`--message`);
+3. confere que `https://pabip.com.br/llms.txt` é idêntico ao do artefato, ou seja, que o domínio
+   já serve este build.
 
-## Imagens públicas
+### Rollback
 
-Na primeira publicação, o GHCR cria cada pacote como **privado**. Em **Packages →
-pabip-site / pabip-gateway → Package settings**, mude a visibilidade para **Public**, para
-que o servidor do site e os adotantes do gateway baixem sem login.
+O Cloudflare guarda as versões do Worker. Para voltar à anterior:
 
-## Rodar o site localmente como em produção
+```bash
+cd apps/site && npx wrangler@4.169.0 rollback
+```
+
+Ou, no GitHub, **Re-run** do job `Deploy (site)` numa execução anterior, enquanto o artefato
+existir (7 dias).
+
+### Trocar ou adicionar domínio
+
+Edite `routes` em `apps/site/wrangler.jsonc` e a variável `SITE_DOMAIN`. O domínio precisa ser
+uma zona na mesma conta Cloudflare, e o token precisa de *Workers Routes › Edit* nela. O domínio
+canônico do site (`url` em `apps/site/docusaurus.config.js`) também precisa mudar.
+
+## Site: hospedar por conta própria (alternativa)
+
+Para rodar o site fora do Cloudflare, em qualquer servidor com Docker, use a imagem
+`ghcr.io/protocolo-aberto-brasileiro-integracao/pabip-site` e a stack em [`site/`](site/):
+Caddy com TLS automático na frente do container.
+
+```bash
+cd deploy/site
+cp .env.example .env              # SITE_DOMAIN e ACME_EMAIL
+docker compose up -d --wait       # primeira vez, com :latest
+./deploy.sh ghcr.io/protocolo-aberto-brasileiro-integracao/pabip-site@sha256:<digest>
+```
+
+O `deploy.sh` troca a imagem por digest, espera o container ficar *healthy* e volta sozinho
+para a imagem anterior se não ficar. Essa stack não está ligada ao CI.
+
+Para rodar o site localmente como em produção:
 
 ```bash
 docker build -f apps/site/Dockerfile -t pabip-site .   # contexto = raiz do monorepo
 docker run --rm -p 8080:8080 pabip-site                # http://localhost:8080
 ```
+
+## Imagens públicas
+
+Na primeira publicação, o GHCR cria cada pacote como **privado**. Em **Packages →
+pabip-site / pabip-gateway → Package settings**, mude a visibilidade para **Public**, para que
+adotantes baixem sem login.
