@@ -211,13 +211,14 @@ const cases = [
   ['openapi: grandeza divergente (2 MB)', 'check-openapi.mjs', (s) => edit(join(s.dir, 'spec/openapi/pabip-recebendo-leituras-de-placa.openapi.yaml'), (t) => once(t, 'Payload excede 1 MB.', 'Payload excede 2 MB.')), /grandeza "2 MB" do yaml não existe/],
   ['openapi: html de spec/openapi/ diverge do yaml', 'check-openapi.mjs', (s) => edit(join(s.dir, 'spec/openapi/pabip-recebendo-leituras-de-placa.openapi.yaml'), (t) => once(t, 'summary: Recebe um batch de leituras de placa (webhook)', 'summary: Recebe um batch (webhook)')), /spec embutida em spec\/openapi\/.*\.html difere/],
   ['openapi: operação do yaml sem entrada no manifesto', 'check-openapi.mjs', (s) => edit(join(s.site, 'page-map.yaml'), (t) => once(t, '        - op: GET /sensor-nodes\n', '        - op: GET /sensor-nodez\n')), /GET \/sensor-nodes do yaml sem entrada em page-map\.yaml/],
-  ['openapi --published: servers originais (host de ente privado e localhost)', 'check-openapi.mjs --published pub', (s) => {
+  ['openapi --published: server não neutro (host de ente privado e localhost)', 'check-openapi.mjs --published pub', (s) => {
     mkdirSync(join(s.site, 'pub'));
     for (const f of ['pabip-recebendo-leituras-de-placa.openapi.yaml', 'pabip-recebendo-leituras-de-placa.html']) cpSync(join(s.dir, 'spec/openapi', f), join(s.site, 'pub', f));
-  }, /server não neutro https:\/\/integrations\.gabriel\.com\.br[\s\S]*localhost/],
+    edit(join(s.site, 'pub/pabip-recebendo-leituras-de-placa.openapi.yaml'), (t) => once(t, '  - url: https://ente-privado.tld\n', '  - url: https://api.parceiro-exemplo.com.br\n  - url: http://localhost:8787/proxy\n'));
+  }, /server não neutro https:\/\/api\.parceiro-exemplo\.com\.br[\s\S]*localhost/],
   ['openapi --published: serve.py publicado', 'check-openapi.mjs --published static/api', (s) => {
     execFileSync('node', ['scripts/build-api.mjs'], {cwd: s.site, stdio: 'pipe'});
-    cpSync(join(s.dir, 'spec/openapi/serve.py'), join(s.site, 'static/api/serve.py'));
+    writeFileSync(join(s.site, 'static/api/serve.py'), '# proxy local\n');
   }, /serve\.py não pode ser publicado/],
   ['build-api: html com recurso externo não grava nada', 'build-api.mjs', (s) => rmSync(join(s.site, 'static/api'), {recursive: true, force: true}) ?? edit(join(s.dir, 'spec/openapi/pabip-recebendo-leituras-de-placa.html'), (t) => once(t, '</head>', '<script src="https://cdn.example.com/swagger.js"></script></head>')), /recurso externo https:\/\/cdn\.example\.com/, (s) => { try { readFileSync(join(s.site, 'static/api/pabip-recebendo-leituras-de-placa.html')); return 'static/api foi gravado apesar do erro'; } catch { return null; } }],
   ['build-api: cópia limpa passa e não altera spec/openapi/', null, (s) => {
