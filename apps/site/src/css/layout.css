@@ -473,6 +473,7 @@ main .row > .col--3 {
   --pabip-mermaid-stroke: var(--color-verde-no);
   --pabip-mermaid-text: var(--color-grafite);
   --pabip-mermaid-line: var(--color-grafite);
+  --pabip-mermaid-label-bg: var(--ifm-background-color);
   margin-block: var(--space-6);
   text-align: center;
 }
