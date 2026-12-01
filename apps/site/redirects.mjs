@@ -20,4 +20,11 @@ export const SITE_REDIRECTS = [
 ];
 
 /** Só no servidor: a raiz é uma página React (<Redirect>), não um alias do plugin. */
-export const SERVER_ONLY_REDIRECTS = [{from: ['/'], to: '/docs/introducao'}];
+export const SERVER_ONLY_REDIRECTS = [
+  {from: ['/'], to: '/docs/introducao'},
+  // Namespace dos `type` do Problem Details (RFC 7807). As implementações de
+  // referência e os gateways emitem `https://pabip.com.br/problems/<type>`;
+  // o host resolve para o Catálogo de erros da versão Atual. Só no servidor
+  // (301 de qualquer `<type>`), não um alias de página do plugin.
+  {from: ['/problems', '/problems/*'], to: `${specAtualPath}/referencia/erros`},
+];
