@@ -63,6 +63,8 @@ export const mermaidThemeCSS = `
   }
   .note { fill: var(--pabip-mermaid-fill) !important; }
   .edgeLabel, .edgeLabel rect, .labelBkg { background-color: transparent !important; fill: transparent !important; }
+  /* Fundo do texto do rótulo de aresta = fundo da página (no escuro, o edgeLabelBackground branco escondia o texto). */
+  .edgeLabel p { background-color: var(--pabip-mermaid-label-bg) !important; }
   .flowchart-link, .messageLine0, .messageLine1, .actor-line, .relation, .transition, line.loopLine {
     stroke: var(--pabip-mermaid-line) !important;
   }

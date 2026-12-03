@@ -40,7 +40,11 @@ info:
     url: https://www.apache.org/licenses/LICENSE-2.0
   contact:
     name: Protocolo Aberto (PABIP)
-    url: https://protocolo-nacional.dev
+    url: https://pabip.com.br
+
+externalDocs:
+  description: Código-fonte e contribuições no GitHub
+  url: https://github.com/protocolo-aberto-brasileiro-integracao/pabip
 
 servers:
   - url: https://ente-publico.tld
