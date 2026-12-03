@@ -47,15 +47,10 @@ servers:
     description: >-
       Endpoint que VOCÊ (Ente Público) expõe. Substitua pelo host real do seu
       serviço receptor de eventos.
-  - url: https://integrations.gabriel.com.br
+  - url: https://ente-privado.tld
     description: >-
       Endpoint do ENTE PRIVADO que você consome (detalhe de evento e sensor
       nodes). Substitua pelo host do parceiro.
-  - url: http://localhost:8787/gabriel
-    description: >-
-      Proxy local (swagger/serve.py) para o Ente Privado — use este server no
-      browser: a API não responde ao preflight CORS e chamadas diretas são
-      bloqueadas.
 
 tags:
   - name: Recebimento (você expõe)

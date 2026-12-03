@@ -4,7 +4,7 @@ Monorepo do PABIP: a especificação normativa, o site de documentação e a imp
 
 | Pasta | O que é | Fonte da verdade de |
 |---|---|---|
-| [`spec/`](spec/) | Especificação oficial: [`PROTOCOLO.md`](spec/PROTOCOLO.md), contrato [OpenAPI](spec/openapi/) e versões [legadas](spec/legado/) (PDF/DOCX) | A norma. Site e gateway seguem o que está aqui. |
+| [`spec/`](spec/) | Especificação oficial: [`PROTOCOLO.md`](spec/PROTOCOLO.md) e contrato [OpenAPI](spec/openapi/) | A norma. Site e gateway seguem o que está aqui. |
 | [`apps/site/`](apps/site/) | Site de documentação (Docusaurus). Gera a aba Especificação a partir de `spec/PROTOCOLO.md` e publica o Swagger UI de `spec/openapi/` | A apresentação da norma |
 | [`apps/gateway/`](apps/gateway/) | Implementação de referência de um gateway PABIP (NestJS + Prisma), com a CLI em `apps/gateway/cli/` | O comportamento de referência |
 | [`marca/`](marca/) | Tokens, logos e guia da marca usados pelo site | Identidade visual |
