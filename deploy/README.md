@@ -1,32 +1,39 @@
 # Deploy
 
-O PABIP é um projeto aberto e independente: nada aqui depende da infraestrutura de uma
-empresa. As contas de hospedagem e o registry são do próprio projeto.
+O PABIP é um projeto aberto: a norma, o código e as imagens são públicos e podem ser
+hospedados por qualquer um. O site oficial (`pabip.org.br`) é hospedado pela Gabriel, em conta
+AWS dela, para o Instituto Cobogó; o registry das imagens é o GHCR da própria org.
 
 | App | Onde roda | Como chega à produção |
 |---|---|---|
-| site | Cloudflare Workers (Worker `pabib-website`, domínio `pabip.com.br`) | Push na `main` que mexe no site: o job `Deploy (site)` publica o `build/` que o CI acabou de testar |
+| site | AWS: bucket S3 privado atrás do CloudFront, domínio `pabip.org.br` (`www.pabip.org.br` redireciona para ele; `pabip.com.br` também, quando a transferência do domínio ao Instituto terminar) | Push na `main` que mexe no site: o job `Deploy (site)` publica o `build/` que o CI acabou de testar |
 | gateway | Na infraestrutura de cada adotante | Push na `main` publica `ghcr.io/protocolo-aberto-brasileiro-integracao/pabip-gateway:sha-<7>` e `edge`. A tag `gateway-vX.Y.Z` publica `X.Y.Z`, `X.Y` e `latest`, que é o que o instalador e o `apps/gateway/docker-compose.prod.yml.example` usam |
 
 As imagens de container (`pabip-site` e `pabip-gateway`) são multi-arch (`linux/amd64` e
 `linux/arm64`), buildadas em runners nativos em paralelo e publicadas no GHCR da org.
 
-## Site: Cloudflare Workers
+## Site: AWS (S3 + CloudFront)
 
-A configuração do Worker está versionada em [`apps/site/wrangler.jsonc`](../apps/site/wrangler.jsonc):
-só arquivos estáticos, `auto-trailing-slash`, página 404 do Docusaurus, `*.workers.dev` e
-URLs de preview desligados, e `pabip.com.br` como custom domain. Os headers de segurança e o
-cache dos assets ficam em [`apps/site/cloudflare/_headers`](../apps/site/cloudflare/_headers).
+A infraestrutura (bucket, distribuição, certificados, DNS e o papel de deploy) é mantida em
+Terraform pela Gabriel, fora deste repositório. O que o site precisa dela fica aqui:
+
+- **Headers:** HSTS, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`,
+  `Referrer-Policy: strict-origin-when-cross-origin` e `Permissions-Policy`, os mesmos do
+  [`Caddyfile`](../apps/site/Caddyfile) da imagem.
+- **URLs:** `/rota` serve `rota.html`; `/rota/` e `/rota.html` redirecionam para `/rota`; o que
+  não existe responde 404 com a página 404 do Docusaurus.
+- **Redirecionamentos:** os de [`redirects.mjs`](../apps/site/redirects.mjs) viram
+  `build/_redirects` no build e o deploy os grava no key value store da CloudFront Function, que
+  responde 301 antes de servir qualquer arquivo.
+- **Cache:** `assets/*` (nome com hash) é imutável; todo o resto é revalidado a cada acesso.
 
 ### Configurar (uma vez)
 
-1. No Cloudflare, crie um **API token** com:
-   - *Account* › **Workers Scripts › Edit** (ou o papel Workers Editor), só na conta do projeto;
-   - *Zone* › **Workers Routes › Edit**, só na zona `pabip.com.br` (o deploy declara o custom domain).
-2. No GitHub, em **Settings → Environments**, crie o environment `site-production` (proteção:
-   só a branch `main`) com o secret `CLOUDFLARE_API_TOKEN`.
-3. Em **Settings → Variables**, crie as variáveis do repositório `SITE_DEPLOY_ENABLED=true`,
-   `CLOUDFLARE_ACCOUNT_ID` e `SITE_DOMAIN=pabip.com.br`.
+No GitHub, no environment `site-production` (proteção: só a branch `main`), crie as variáveis
+`AWS_DEPLOY_ROLE_ARN`, `SITE_BUCKET`, `SITE_DISTRIBUTION_ID` e `SITE_KVS_ARN` (saídas do
+Terraform) e, no repositório, `SITE_DEPLOY_ENABLED=true` e `SITE_DOMAIN=pabip.org.br`. Não há
+segredo: o job assume o papel por OIDC do GitHub, e o papel só aceita este repositório e este
+environment.
 
 Sem `SITE_DEPLOY_ENABLED=true`, o CI testa e builda o site, mas não publica.
 
@@ -35,32 +42,21 @@ Sem `SITE_DEPLOY_ENABLED=true`, o CI testa e builda o site, mas não publica.
 O job `Deploy (site)` do [`main.yml`](../.github/workflows/main.yml) roda depois do
 `CI (site)` passar:
 
-1. baixa o artefato `site-build` (o mesmo build que os checks aprovaram) e adiciona o `_headers`;
-2. roda `wrangler deploy`, que cria uma versão nova do Worker marcada com o commit (`--tag`) e o
-   link da execução do CI (`--message`);
-3. confere que `https://pabip.com.br/llms.txt` é idêntico ao do artefato, ou seja, que o domínio
+1. baixa o artefato `site-build` (o mesmo build que os checks aprovaram);
+2. roda [`apps/site/scripts/deploy-aws.sh`](../apps/site/scripts/deploy-aws.sh): envia assets,
+   arquivos e HTML ao bucket nessa ordem, sincroniza os redirecionamentos, apaga o que saiu do
+   build e invalida o cache do CloudFront;
+3. confere que `https://pabip.org.br/llms.txt` é idêntico ao do artefato, ou seja, que o domínio
    já serve este build.
 
 ### Rollback
 
-O Cloudflare guarda as versões do Worker. Para voltar à anterior:
-
-```bash
-cd apps/site && npx wrangler@4.169.0 rollback
-```
-
-Ou, no GitHub, **Re-run** do job `Deploy (site)` numa execução anterior, enquanto o artefato
-existir (7 dias).
-
-### Trocar ou adicionar domínio
-
-Edite `routes` em `apps/site/wrangler.jsonc` e a variável `SITE_DOMAIN`. O domínio precisa ser
-uma zona na mesma conta Cloudflare, e o token precisa de *Workers Routes › Edit* nela. O domínio
-canônico do site (`url` em `apps/site/docusaurus.config.js`) também precisa mudar.
+**Re-run** do job `Deploy (site)` numa execução anterior, enquanto o artefato existir (7 dias),
+ou um revert na `main`. O bucket é versionado: as versões anteriores dos arquivos ficam 30 dias.
 
 ## Site: hospedar por conta própria (alternativa)
 
-Para rodar o site fora do Cloudflare, em qualquer servidor com Docker, use a imagem
+Para rodar o site em qualquer servidor com Docker, use a imagem
 `ghcr.io/protocolo-aberto-brasileiro-integracao/pabip-site` e a stack em [`site/`](site/):
 Caddy com TLS automático na frente do container.
 

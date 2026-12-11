@@ -10,10 +10,11 @@ um app só está no `CLAUDE.md` do próprio app:
 Repositório **público** (org `protocolo-aberto-brasileiro-integracao`), sob Apache-2.0. Nada de
 segredo, dado de cliente ou referência a infraestrutura interna da Gabriel em commits, issues ou PRs.
 
-**Independência:** o PABIP é feito por pessoas da Gabriel, mas é do Brasil e não tem vínculo com
-a Gabriel. Nada aqui pode depender de infraestrutura da Gabriel (contas AWS, runners, registries,
-pacotes privados, MCPs ou módulos Terraform internos). Boas práticas podem ser reaproveitadas;
-recursos, não.
+**Abertura:** o PABIP é feito por pessoas da Gabriel e é do Brasil. A norma, o código e as imagens
+não podem depender de infraestrutura da Gabriel (runners, registries, pacotes privados, MCPs ou
+módulos Terraform internos): qualquer um precisa conseguir buildar, testar e hospedar tudo daqui.
+A exceção é a hospedagem do site oficial (`pabip.org.br`), que a Gabriel faz na AWS dela para o
+Instituto Cobogó; o repo só guarda o script de deploy e lê os identificadores de variáveis do GitHub.
 
 ## Mapa
 
@@ -65,7 +66,7 @@ só tem as ferramentas de commit.
   `pre-push` → testes do gateway + checks do site.
 - **CI/CD:** `.github/workflows/main.yml` detecta o que mudou (`dorny/paths-filter`) e roda só a
   trilha do app afetado:
-  - site: CI → deploy no Cloudflare Workers (`apps/site/wrangler.jsonc`) + imagem no GHCR;
+  - site: CI → deploy na AWS, S3 + CloudFront (`apps/site/scripts/deploy-aws.sh`) + imagem no GHCR;
   - gateway: CI → imagem.
 
   O check obrigatório do ruleset é **`CI result`**. As imagens saem de `.github/workflows/image.yml`

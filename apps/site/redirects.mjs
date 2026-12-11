@@ -1,8 +1,9 @@
 // Redirecionamentos do site, numa lista só:
 // - docusaurus.config.js usa SITE_REDIRECTS no @docusaurus/plugin-client-redirects
 //   (página HTML com meta-refresh: funciona em qualquer servidor estático);
-// - scripts/build-redirects.mjs grava build/_redirects, que o Cloudflare Workers aplica
-//   como 301 no servidor, antes de servir qualquer arquivo (o que crawlers e LLMs veem).
+// - scripts/build-redirects.mjs grava build/_redirects, que o deploy (scripts/deploy-aws.sh) leva
+//   à CloudFront Function, que aplica como 301 no servidor, antes de servir qualquer arquivo
+//   (o que crawlers e LLMs veem).
 import {existsSync, readFileSync} from 'node:fs';
 
 // Versões congeladas da Especificação (scripts/snapshot-version.mjs): a mais recente é a Atual.
@@ -23,7 +24,7 @@ export const SITE_REDIRECTS = [
 export const SERVER_ONLY_REDIRECTS = [
   {from: ['/'], to: '/docs/introducao'},
   // Namespace dos `type` do Problem Details (RFC 7807). As implementações de
-  // referência e os gateways emitem `https://pabip.com.br/problems/<type>`;
+  // referência e os gateways emitem `https://pabip.org.br/problems/<type>`;
   // o host resolve para o Catálogo de erros da versão Atual. Só no servidor
   // (301 de qualquer `<type>`), não um alias de página do plugin.
   {from: ['/problems', '/problems/*'], to: `${specAtualPath}/referencia/erros`},

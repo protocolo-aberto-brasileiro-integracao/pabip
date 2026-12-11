@@ -6,7 +6,7 @@
 #   site           -> checks contra spec/PROTOCOLO.md, checks negativos e build.
 #   site-image     -> imagem do site (em paralelo com o CI). PR: só valida. main: publica no GHCR,
 #                     para quem quiser hospedar o site por conta própria (deploy/site).
-#   deploy-site    -> main: publica o build testado no Cloudflare Workers (apps/site/wrangler.jsonc)
+#   deploy-site    -> main: publica o build testado na AWS (S3 + CloudFront, apps/site/scripts/deploy-aws.sh)
 #                     e confere o domínio. Só roda com SITE_DEPLOY_ENABLED=true.
 #   gateway        -> lint, build, testes unitários, de integração e e2e com Postgres.
 #   gateway-image  -> imagem do gateway. PR: só valida. main: publica sha-<7> e edge.
@@ -16,7 +16,8 @@
 # Princípios (os mesmos de qualquer monorepo bem cuidado, sem depender de infra de ninguém):
 #   - runners do GitHub, nunca self-hosted: o repo é público e aceita PR de fork;
 #   - imagem imutável por commit (sha-<7>); o deploy publica exatamente o artefato testado;
-#   - registry na própria org (GHCR); contas de hospedagem do projeto, não de uma empresa;
+#   - registry na própria org (GHCR); o site oficial é hospedado pela Gabriel na AWS, para o
+#     Instituto Cobogó, sem segredo no repo (OIDC do GitHub, papel restrito ao bucket e à distribuição);
 #   - actions fixadas por SHA.
 name: CI
 
@@ -218,14 +219,13 @@ jobs:
       context: apps/gateway
       push: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
 
-  # Deploy do site no Cloudflare Workers (Worker pabib-website, domínio pabip.com.br).
+  # Deploy do site na AWS: bucket S3 privado atrás do CloudFront, domínio pabip.org.br.
   # Publica o MESMO build/ que o job "CI (site)" testou (artefato site-build): sem rebuild.
-  # Configuração no GitHub:
-  #   vars:    SITE_DEPLOY_ENABLED=true, CLOUDFLARE_ACCOUNT_ID, SITE_DOMAIN (ex.: pabip.com.br)
-  #   secret (environment site-production): CLOUDFLARE_API_TOKEN, com Workers Editor na conta
-  #            e Zone > Workers Routes > Edit só na zona do domínio
-  # Rollback: npx wrangler rollback (o Cloudflare guarda as versões) ou "Re-run job" num
-  # deploy anterior enquanto o artefato existir (7 dias).
+  # Configuração no GitHub (deploy/README.md), sem segredo: o job assume o papel por OIDC.
+  #   vars do repositório: SITE_DEPLOY_ENABLED=true, SITE_DOMAIN=pabip.org.br
+  #   vars do environment site-production: AWS_DEPLOY_ROLE_ARN, SITE_BUCKET, SITE_DISTRIBUTION_ID,
+  #            SITE_KVS_ARN (o papel só aceita este repositório e este environment)
+  # Rollback: "Re-run job" num deploy anterior enquanto o artefato existir (7 dias), ou revert.
   deploy-site:
     name: Deploy (site)
     needs: [changes, site]
@@ -233,6 +233,10 @@ jobs:
       github.event_name == 'push' && github.ref == 'refs/heads/main' &&
       needs.changes.outputs.site == 'true' && vars.SITE_DEPLOY_ENABLED == 'true'
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      # OIDC: token do GitHub trocado por credenciais temporárias do papel de deploy.
+      id-token: write
     environment:
       name: site-production
       url: https://${{ vars.SITE_DOMAIN }}
@@ -240,8 +244,10 @@ jobs:
       group: deploy-site
       cancel-in-progress: false
     env:
-      WRANGLER_VERSION: 4.169.0
       SITE_DOMAIN: ${{ vars.SITE_DOMAIN }}
+      SITE_BUCKET: ${{ vars.SITE_BUCKET }}
+      SITE_DISTRIBUTION_ID: ${{ vars.SITE_DISTRIBUTION_ID }}
+      SITE_KVS_ARN: ${{ vars.SITE_KVS_ARN }}
     defaults:
       run:
         working-directory: apps/site
@@ -249,42 +255,33 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           sparse-checkout: |
-            .nvmrc
-            apps/site/wrangler.jsonc
-            apps/site/cloudflare
+            apps/site/scripts/deploy-aws.sh
           sparse-checkout-cone-mode: false
-
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version-file: .nvmrc
 
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: site-build
           path: apps/site/build
 
-      - name: Add Cloudflare headers
-        run: cp cloudflare/_headers build/_headers
+      - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          role-session-name: pabip-site-${{ github.run_id }}
+          aws-region: us-west-2
 
-      - name: Deploy to Cloudflare Workers
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
-          WRANGLER_SEND_METRICS: 'false'
+      - name: Deploy to S3 + CloudFront
         run: |
-          : "${CLOUDFLARE_API_TOKEN:?}" "${CLOUDFLARE_ACCOUNT_ID:?}" "${SITE_DOMAIN:?}"
-          npx --yes "wrangler@${WRANGLER_VERSION}" deploy \
-            --tag "${GITHUB_SHA::7}" \
-            --message "github.com/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+          : "${SITE_DOMAIN:?}" "${SITE_BUCKET:?}" "${SITE_DISTRIBUTION_ID:?}" "${SITE_KVS_ARN:?}"
+          bash scripts/deploy-aws.sh build
 
       # Confere que o domínio já serve ESTE build: o llms.txt publicado tem de ser
-      # idêntico ao do artefato (o Cloudflare propaga em segundos).
+      # idêntico ao do artefato (a invalidação do CloudFront já terminou no passo anterior).
       - name: Smoke test
         run: |
           EXPECTED="$(sha256sum build/llms.txt | cut -d' ' -f1)"
           for _ in $(seq 1 12); do
             GOT="$(curl -fsS --max-time 10 "https://${SITE_DOMAIN}/llms.txt?ci=${GITHUB_RUN_ID}" | sha256sum | cut -d' ' -f1 || true)"
-            if [ "$GOT" = "$EXPECTED" ] && curl -fsS --max-time 10 -o /dev/null "https://${SITE_DOMAIN}/"; then
+            if [ "$GOT" = "$EXPECTED" ] && curl -fsS --max-time 10 -o /dev/null "https://${SITE_DOMAIN}/docs/introducao"; then
               echo "ok: https://${SITE_DOMAIN} serve o build ${GITHUB_SHA::7}"; exit 0
             fi
             sleep 5

@@ -33,9 +33,10 @@ npm run qa               # depois do build: Lighthouse/axe → qa-report/
 
 ## Deploy
 
-Produção: Cloudflare Workers, Worker `pabib-website` (só static assets), domínio `pabip.com.br`.
-A configuração é `wrangler.jsonc` e os headers ficam em `cloudflare/_headers`. O CI publica o
-artefato `build/` do job de CI. Não mude o `name` do Worker: outro nome cria outro Worker.
+Produção: AWS, bucket S3 privado atrás do CloudFront, domínio `pabip.org.br`. O CI publica o
+artefato `build/` do job de CI com `scripts/deploy-aws.sh`; `build/_redirects` vira o key value
+store da CloudFront Function (301 no servidor). Headers, regras de URL e rollback em
+`../../deploy/README.md`.
 
 ## Imagem
 

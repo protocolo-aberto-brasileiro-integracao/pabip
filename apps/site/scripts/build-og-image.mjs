@@ -25,7 +25,7 @@ p{font-family:'Poppins';font-weight:300;font-size:28px;margin:0;color:${color.br
 </style></head><body><main>
 <div class="logo">${logo}</div>
 <h1>Protocolo Aberto Brasileiro de Integração Público-Privado para Segurança Pública</h1>
-<div class="bar"><p>Especificação aberta · Apache-2.0</p><span class="url">pabip.com.br</span></div>
+<div class="bar"><p>Especificação aberta · Apache-2.0</p><span class="url">pabip.org.br</span></div>
 </main></body></html>`;
 
 const browser = await chromium.launch();

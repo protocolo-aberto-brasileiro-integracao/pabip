@@ -39,10 +39,10 @@ const config = {
   // Domínio de produção.
   favicon: 'img/favicon.svg',
 
-  url: 'https://pabip.com.br',
+  url: 'https://pabip.org.br',
   baseUrl: '/',
   // URLs sem barra final em tudo (canonical, sitemap, links): cada página vira <rota>.html,
-  // que o Cloudflare (html_handling auto-trailing-slash) e o Caddy servem em /<rota> sem
+  // que o CloudFront (scripts/deploy-aws.sh) e o Caddy servem em /<rota> sem
   // redirecionar. Com barra, o canonical apontava para uma URL que respondia 307.
   trailingSlash: false,
 
@@ -208,19 +208,19 @@ const config = {
         '@graph': [
           {
             '@type': 'WebSite',
-            '@id': 'https://pabip.com.br/#website',
-            url: 'https://pabip.com.br',
+            '@id': 'https://pabip.org.br/#website',
+            url: 'https://pabip.org.br',
             name: 'PABIP',
             alternateName: 'Protocolo Aberto Brasileiro de Integração Público-Privado para Segurança Pública',
             inLanguage: 'pt-BR',
-            publisher: {'@id': 'https://pabip.com.br/#organization'},
+            publisher: {'@id': 'https://pabip.org.br/#organization'},
           },
           {
             '@type': 'Organization',
-            '@id': 'https://pabip.com.br/#organization',
+            '@id': 'https://pabip.org.br/#organization',
             name: 'PABIP — Protocolo Aberto Brasileiro de Integração Público-Privado',
-            url: 'https://pabip.com.br',
-            logo: 'https://pabip.com.br/img/og-pabip.png',
+            url: 'https://pabip.org.br',
+            logo: 'https://pabip.org.br/img/og-pabip.png',
             sameAs: ['https://github.com/protocolo-aberto-brasileiro-integracao'],
           },
         ],

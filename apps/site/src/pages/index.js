@@ -10,7 +10,7 @@ export default function Home() {
     <>
       <Head>
         <meta name="robots" content="noindex, follow" />
-        <link rel="canonical" href="https://pabip.com.br/docs/introducao" />
+        <link rel="canonical" href="https://pabip.org.br/docs/introducao" />
         <meta httpEquiv="refresh" content="0; url=/docs/introducao" />
       </Head>
       <Redirect to="/docs/introducao" />

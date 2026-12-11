@@ -31,14 +31,14 @@ A norma é editada só em `spec/PROTOCOLO.md`. O site **nunca** altera a fonte: 
 - [Conventional Commits](https://www.conventionalcommits.org/) com assunto em português, validados pelo commitlint no hook `commit-msg`.
 - `pre-commit` roda o lint-staged; `pre-push` roda os testes do gateway e os checks do site.
 - [`.github/workflows/main.yml`](.github/workflows/main.yml): cada app tem a sua trilha e só roda quando muda.
-  - **site:** checks contra a norma → deploy no Cloudflare Workers (`pabip.com.br`); a imagem do site é publicada em paralelo.
+  - **site:** checks contra a norma → deploy na AWS, S3 + CloudFront (`pabip.org.br`); a imagem do site é publicada em paralelo.
   - **gateway:** lint e testes (com Postgres) → imagem.
   - O status check obrigatório é **CI result**.
 - [`.github/workflows/release.yml`](.github/workflows/release.yml): as tags `gateway-vX.Y.Z` e `site-vX.Y.Z` publicam versões das imagens.
 
 ## Deploy
 
-O projeto é independente de qualquer empresa. O site roda no Cloudflare Workers, com a configuração versionada em `apps/site/wrangler.jsonc`. As imagens ficam no GHCR da própria org (`ghcr.io/protocolo-aberto-brasileiro-integracao/pabip-site` e `pabip-gateway`): o gateway é instalado pelos adotantes, e o site também pode ser hospedado em qualquer servidor com Docker. Veja [`deploy/README.md`](deploy/README.md).
+O site oficial (`pabip.org.br`) é hospedado pela Gabriel na AWS (S3 + CloudFront), para o Instituto Cobogó; a norma, o código e as imagens continuam abertos para qualquer um hospedar. As imagens ficam no GHCR da própria org (`ghcr.io/protocolo-aberto-brasileiro-integracao/pabip-site` e `pabip-gateway`): o gateway é instalado pelos adotantes, e o site também pode ser hospedado em qualquer servidor com Docker. Veja [`deploy/README.md`](deploy/README.md).
 
 ## Versionamento
 

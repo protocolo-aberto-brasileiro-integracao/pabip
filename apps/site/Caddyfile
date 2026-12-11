@@ -13,7 +13,7 @@
 	@health path /healthz
 	respond @health "ok" 200
 
-	# _redirects é configuração do Cloudflare, não conteúdo. A raiz vai para a introdução.
+	# _redirects é configuração do deploy, não conteúdo. A raiz vai para a introdução.
 	@internal path /_redirects
 	respond @internal 404
 	redir / /docs/introducao 301
@@ -35,7 +35,7 @@
 	@markdown path *.md
 	header @markdown Content-Type "text/markdown; charset=utf-8"
 
-	# URLs canônicas não têm barra final: /rota/ vai para /rota (links antigos, como no Cloudflare).
+	# URLs canônicas não têm barra final: /rota/ vai para /rota (links antigos, como em produção).
 	@trailing path_regexp trailing ^(.+)/$
 	redir @trailing {re.trailing.1} 308
 
