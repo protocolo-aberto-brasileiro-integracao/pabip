@@ -44,5 +44,3 @@ yarn-error.log*
 # Relatório do npm run qa (Lighthouse, axe…)
 /qa-report
 
-# Estado local do wrangler dev
-/.wrangler

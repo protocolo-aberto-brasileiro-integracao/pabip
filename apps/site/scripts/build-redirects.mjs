@@ -1,4 +1,4 @@
-// Grava build/_redirects (Cloudflare Workers static assets): os aliases de redirects.mjs
+// Grava build/_redirects (lido por scripts/deploy-aws.sh para a CloudFront Function): os aliases de redirects.mjs
 // viram 301 no servidor, aplicados antes de servir qualquer arquivo. Sem isso, crawlers
 // e LLMs que não executam JavaScript veriam páginas vazias de meta-refresh na raiz e nos
 // aliases. Roda no build (scripts/build.mjs), depois do docusaurus build.

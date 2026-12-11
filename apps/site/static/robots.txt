@@ -2,8 +2,8 @@
 # Especificação aberta (Apache-2.0). Buscadores, assistentes e modelos de IA são bem-vindos.
 #
 # Para LLMs e agentes:
-#   índice em Markdown ........ https://pabip.com.br/llms.txt
-#   texto completo ............ https://pabip.com.br/llms-full.txt
+#   índice em Markdown ........ https://pabip.org.br/llms.txt
+#   texto completo ............ https://pabip.org.br/llms-full.txt
 #   cada página em Markdown ... a mesma URL com o sufixo .md (ex.: /docs/introducao.md)
 
 User-agent: *
@@ -13,4 +13,4 @@ Allow: /
 Disallow: /qa/
 Disallow: /search
 
-Sitemap: https://pabip.com.br/sitemap.xml
+Sitemap: https://pabip.org.br/sitemap.xml
